@@ -1,0 +1,17 @@
+name: budget
+role: budget
+folder: images/budget
+aperture: 8
+filter: none
+frames:
+  S1: [DSC_0001.NEF]
+  S2: [DSC_0002.NEF]
+  S2b: [DSC_0003.NEF]
+  S3: [DSC_0004.NEF]
+  ref_30s: [DSC_0005.NEF]
+  ref_1s: [DSC_0006.NEF]
+  dark: [DSC_0007.NEF]
+wb_patch: daylight
+crops: null
+patches: null
+operating_point: validation/operating_point.json

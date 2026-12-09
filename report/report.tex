@@ -1,0 +1,203 @@
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper, margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{caption}
+
+\title{Project 3: Tripod-Bracketed HDR for the Nikon D5200}
+\author{David R.\ Biun\\
+EE 513 Introductory Image Processing}
+\date{}
+
+\begin{document}
+\maketitle
+\noindent{\small Repository URL: \url{https://github.com/DavidBiun/ee513-project-3}}
+
+\begin{abstract}
+\noindent
+The noise model measured on this camera in Project~1 predicts the noise of every bracket frame. Using it to weight the merge gives a measurably cleaner radiance map than the textbook hat-weighted merge, joint clipping across color channels removes the false color the guidelines warn about, and the same model answers a practical low-light question: with 30 seconds of light, should you take one long frame, a burst, or a bracket?
+\end{abstract}
+
+\section{Pipeline}
+\label{sec:pipeline}
+
+% Figure: pipeline diagram (Step 21, item 1).
+NEF brackets are loaded, aligned on each color plane, given estimated shutter times, merged on the raw mosaic, demosaiced once, and tone mapped. The diagram is not drawn yet.
+
+% \includegraphics[width=\linewidth]{pipeline.pdf}
+
+\section{Captures}
+\label{sec:captures}
+
+% Table: sets, frames, light, filter, with a pointer to the logs (Step 21, item 2).
+One row per set will go here. Logs live in \texttt{images/<set>/capture\_log.md}.
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Set & Light & Filter & Frames \\
+\midrule
+night & --- & --- & --- \\
+day\_f22 & --- & --- & --- \\
+day\_nd8 & --- & --- & --- \\
+evening & --- & --- & --- \\
+budget & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Linearity}
+\label{sec:linearity}
+
+% Plot: signal vs time through the origin, free intercept, fractional residual (Step 21, item 3).
+Patch means versus exposure time, an intercept with its standard error, and the fractional residual versus time. Not measured yet.
+
+\section{Shutter times}
+\label{sec:times}
+
+% Table: nominal t, estimated t, percent difference, drift, jitter (Step 21, item 4).
+Estimated times replace EXIF after the overlap-ratio fit. Bookend drift and the 1/60\,s flicker jitter will be reported here.
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Nominal & Estimated & Difference & Note \\
+\midrule
+--- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Alignment}
+\label{sec:align}
+
+% Table: dx, dy in mosaic pixels (Step 21, item 5).
+Shifts of each frame relative to the middle of the bracket. On a tethered tripod the expected result is near zero.
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Frame & $dx$ (px) & $dy$ (px) \\
+\midrule
+--- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Noise model}
+\label{sec:noise}
+
+% Plot: measured bins, Project 1 line, new fit (Step 21, item 6).
+Temporal variance on the reference stacks, compared with $K = 0.4423$\,DN/$e^-$ and $\sigma_r^2 \approx 1.01$\,DN$^2$. The low-end floor-clip deviation will be called out. The keep-or-replace decision is not made yet.
+
+\section{Ablation}
+\label{sec:ablation}
+
+% Table: e(p) on bracket B, operating point, sensitivity (Step 21, item 7).
+Noise-corrected relative RMS error, mean $\pm$ std over patches, after thresholds are tuned on bracket~A and frozen for bracket~B.
+
+\begin{center}
+\begin{tabular}{llc}
+\toprule
+Method & Role & $e(p)$ \\
+\midrule
+B1 & single metered frame & --- \\
+B2 & per-patch best frame & --- \\
+B3 & equal-weight merge & --- \\
+M1 & hat, per-channel clip & --- \\
+M2 & hat, joint clip & --- \\
+M3 & noise-optimal, joint clip & --- \\
+M3e & M3 with EXIF times & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Operating point: \texttt{lo} = ---\,DN, \texttt{hi} = --- of empirical saturation. Sensitivity table not filled in.
+
+\section{SNR and dynamic range}
+\label{sec:snr}
+
+% Curve: SNR vs radiance, predicted overlay, DR in stops (Step 21, item 8).
+Reference residual noise: short ---, mid ---, long ---.
+Dynamic range at SNR $= 1$ and SNR $= 10$, merge versus the 14.0\,stops of one frame. Not measured yet.
+
+\section{Joint clipping}
+\label{sec:joint}
+
+% Crops: M1 false color vs M2 neutral ghost (Step 21, item 9).
+Moving-object bracket, evening drift, and a saturated colored highlight on the evaluation scene. Crops not made yet.
+
+% \includegraphics[width=\linewidth]{joint_crops.png}
+
+\section{Tone mapping}
+\label{sec:tonemap}
+
+% Crops: global Reinhard, local Durand--Dorsey, Mertens (Step 21, item 10).
+Same crops across day, evening, and night, parameters fixed. Ship decision is one paragraph after the crops exist. Mertens is compared only in display space and is not scored on the radiance metric.
+
+\section{Time budget}
+\label{sec:budget}
+
+% Figure: SNR vs photoelectron rate for S1, S2, S2b, S3, with and without floor-clip bias (Step 21, item 11).
+With 30\,s of light at ISO~100, which strategy wins in the shadows, the midtones, and the highlights. Photon-count map (photoelectrons per second, not photons) is not drawn yet.
+
+Verdict: ---
+
+\section{Day and evening}
+\label{sec:demo}
+
+% Outputs, predicted SNR maps, evening M1 vs M2, f/22 vs ND8 (Step 21, item 12).
+No reference for these sets. Headline numbers stay on the night set. The f/22 stand-in versus ND8 comparison (clipped fraction, sharpness, predicted SNR) is not run yet.
+
+\section{Timing}
+\label{sec:timing}
+
+% Table: mean $\pm$ std, first run discarded, slowest stage named (Step 21, item 13).
+Full mosaic about $6036\times4020$, plus a $1024^2$ crop. Hardware: AMD Ryzen 9 5900XT, CPU only.
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Stage & Time (ms) & Fraction \\
+\midrule
+--- & --- & --- \\
+\midrule
+End to end & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Slowest stage: ---
+
+\section{Failure crops}
+
+Three crops, not yet extracted.
+
+\begin{enumerate}
+    \item Local tone-map halo at a high-contrast edge (window frame).
+    \item Moving-object ghost: M1 false color beside M2's neutral ghost.
+    \item A highlight clipped in every frame, shown with its flag mask.
+\end{enumerate}
+
+\section{What the pipeline can invent}
+
+The checks below are the fabrication paragraph. None of them are filled in.
+
+\begin{itemize}
+    \item The merge can average moving objects into ghosts.
+    \item Per-channel clipping invents colors that were never in the scene. Joint clipping is the fix.
+    \item Local tone mapping invents edge contrast and halos.
+    \item Demosaicing invents color at edges (inherited from Project~2).
+    \item Lens glare adds light that is not in the scene next to bright sources. It was not measured.
+    \item Black-floor clipping makes the deepest shadows read brighter than they are.
+    \item Smoothing the first-pass radiance sets the weights only. It does not change the merged values.
+\end{itemize}
+
+Checks: comparison with the reference, full-resolution crops, and the time-budget prediction against the measurement.
+
+\end{document}

@@ -1,0 +1,18 @@
+name: night
+role: eval
+folder: images/night
+aperture: 8
+filter: none
+frames:
+  bookend: [DSC_0001.NEF, DSC_0020.NEF]
+  bracket_A: [DSC_0002.NEF]
+  ref_short: [DSC_0003.NEF]
+  ref_mid: [DSC_0004.NEF]
+  ref_long: [DSC_0005.NEF]
+  bracket_B: [DSC_0006.NEF]
+  moving: [DSC_0007.NEF]
+  dark: [DSC_0008.NEF]
+wb_patch: daylight
+crops: null
+patches: null
+operating_point: validation/operating_point.json

@@ -1,0 +1,12 @@
+name: evening
+role: demo
+folder: images/evening
+aperture: 8
+filter: none
+frames:
+  bookend: [DSC_0001.NEF, DSC_0014.NEF]
+  bracket: [DSC_0002.NEF]
+wb_patch: daylight
+crops: null
+patches: null
+operating_point: validation/operating_point.json

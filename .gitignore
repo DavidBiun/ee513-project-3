@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# LaTeX build auxiliaries
+latex_build/
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.synctex.gz
+*.toc
+*.out
+*.bbl
+*.blg
+
+# Raw captures stay local. set.yaml and capture_log.md are committed.
+images/**/*.NEF
+images/**/*.nef
+images/**/*.JPG
+images/**/*.jpg
+
+# Arrays are regenerable, except the committed sample crop.
+*.npy
+!sample/**/*.npy
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

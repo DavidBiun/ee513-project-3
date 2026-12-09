@@ -1,0 +1,12 @@
+name: day_nd8
+role: demo
+folder: images/day_nd8
+aperture: 11
+filter: ND8
+frames:
+  bookend: [DSC_0001.NEF, DSC_0014.NEF]
+  bracket: [DSC_0002.NEF]
+wb_patch: daylight
+crops: null
+patches: null
+operating_point: validation/operating_point.json

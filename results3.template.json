@@ -1,0 +1,48 @@
+{
+  "_README": "EE 513 Project 3. Copy this file to results3.json and replace every null with a measurement. Each [value, uncertainty] pair is mean and sample std. Use null for anything not yet measured. Do not delete keys.",
+
+  "camera": "Nikon D5200",
+  "iso": 100,
+  "evaluation_set": "night",
+  "tune_bracket": "bracket_A",
+  "test_bracket": "bracket_B",
+  "project1_repository_url": null,
+  "project2_repository_url": null,
+
+  "operating_point_lo_dn": null,
+  "operating_point_hi_fraction": null,
+  "operating_point_path": "validation/operating_point.json",
+
+  "conversion_gain_dn_per_e": [0.4423, 0.03],
+  "read_noise_dn": [1.01, null],
+  "noise_model_decision": null,
+
+  "reference_residual_relative_short": null,
+  "reference_residual_relative_mid": null,
+  "reference_residual_relative_long": null,
+
+  "_comment_error": "Noise-corrected relative RMS error e(p) on bracket B, mean and std over patches. [value, uncertainty].",
+  "error_B1_single": [null, null],
+  "error_B2_oracle": [null, null],
+  "error_B3_equal": [null, null],
+  "error_M1_hat_per_channel": [null, null],
+  "error_M2_hat_joint": [null, null],
+  "error_M3_optimal_joint": [null, null],
+  "error_M3e_exif_times": [null, null],
+
+  "dynamic_range_stops_single_snr1": null,
+  "dynamic_range_stops_merge_snr1": null,
+  "dynamic_range_stops_merge_snr10": null,
+  "dynamic_range_single_frame_project1_stops": 14.0,
+
+  "shutter_table": null,
+  "alignment_max_shift_px": null,
+
+  "latency_image_size_px": [6036, 4020],
+  "latency_n_frames": null,
+  "latency_hardware": "AMD Ryzen 9 5900XT, CPU only",
+  "latency_full_pipeline_ms": [null, null],
+  "latency_crop_1024_ms": [null, null],
+  "slowest_stage_name": null,
+  "slowest_stage_ms": [null, null]
+}

@@ -1,0 +1,32 @@
+{
+  "camera": "AF-S DX VR Zoom-Nikkor 18-55mm f/3.5-5.6G",
+  "cfa_pattern": "RGGB",
+  "black_level_dn": 0.0,
+  "white_level_dn": 16383.0,
+  "wb_gains": [
+    1.578,
+    1.0,
+    2.961
+  ],
+  "ccm_xyz": [
+    [
+      1.365,
+      0.7457,
+      0.2409
+    ],
+    [
+      0.4919,
+      1.9515,
+      0.0065
+    ],
+    [
+      0.0272,
+      -0.3842,
+      2.353
+    ]
+  ],
+  "conversion_gain_dn_per_e": 0.4423,
+  "read_noise_e": 2.274,
+  "defective_threshold_dn": 32.0,
+  "n_defective": 8
+}
