@@ -399,6 +399,8 @@ If the night evaluation scene already has shadows only a few DN above black at 3
 2. Chain the ratios into relative times, anchored at the 1 s frame. Only relative times matter for the merge.
 3. Table: nominal t, estimated t, % difference, and the power-of-two hypothesis. Use the estimated times everywhere after this, **including for the reference stacks** (match each stack to the bracket frame at the same nominal setting, and confirm with the frame ratio that they match).
 
+**Shutter times vs. effective exposures (daylight sets):** under changing daylight, the ratio-of-sums estimate measures the *effective* exposure of each frame (shutter time × light level at that moment), not the shutter time. That's what the merge needs, because it absorbs light drift that is uniform across the frame. But it isn't a shutter calibration. **Measure the shutter times on the night set only** (steady lamps) and report them from there. In the day and evening sets, the estimated effective exposure divided by the night-measured shutter time is the light-drift curve; plot it against the bookends. The correction assumes the drift is the same everywhere in the frame. That holds for daylight-only regions, but not where lamplight and daylight mix, so mixed regions keep some residual error (show a crop if visible).
+
 **Drift and jitter:**
 - Bookend drift per set: ratio − 1.
 - Shutter repeatability and flicker: in each reference stack, the per-frame mean over a large region varies frame to frame. Subtract the tiny expected photon-noise contribution; what's left is shutter jitter plus flicker. Report it for the 1/60 s stack (lamp-lit vs. daylit regions, if the scene has both) and for the longer stacks. Apply the 1% rule from 1.7.

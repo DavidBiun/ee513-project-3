@@ -4,6 +4,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{helvet}
 \renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath}
 \usepackage{enumitem}
 \usepackage{titlesec}
 
@@ -19,29 +20,42 @@
 
 {\normalsize\bfseries Decisions and verification: Project 3 HDR}
 
-\section{What I decided}
+\section{What I decided, and what I rejected}
 \begin{itemize}
-    \item ISO 100 on every frame, the ISO of the Project~1 calibration.
-    \item Merge on the raw CFA mosaic, then demosaic once with Project~2's Malvar--He--Cutler.
-    \item Global tone map: extended Reinhard on luminance. Local tone map: Durand--Dorsey bilateral base/detail on log luminance. Which one ships is decided from the crops.
-    \item Mertens uses OpenCV defaults and is compared only in display space.
-    \item The night set is the evaluation scene. Headline numbers come from it. The day set is a demonstration.
-    \item Shutter times are estimated from the data. EXIF is the starting guess and the M3e ablation row.
-    \item Ghost removal for brackets is out of scope. The moving-object bracket is a documented failure.
-    \item Today's day set is an f/22 stand-in. Tomorrow's reshoot is ND8 at f/11. The stand-in is never used for headline numbers.
-    \item Every set is a \texttt{set.yaml}. Nothing scene-specific is hard-coded.
+    \item \textbf{ISO 100 on every frame} (the Project~1 calibration). Rejected bracketing by ISO: it scales signal and noise together.
+    \item \textbf{Merge on the raw CFA mosaic, then demosaic once} with Project~2 Malvar--He--Cutler. Rejected merging after demosaic, so the metric does not depend on interpolation.
+    \item \textbf{Global tone map = extended Reinhard; local = Durand--Dorsey.} Which one ships waits on the crops. Rejected a tuned Mertens fusion as the radiance baseline.
+    \item \textbf{Mertens = OpenCV defaults, display space only.} It does not produce radiance, so $e(p)$ cannot score it.
+    \item \textbf{Evaluation scene = the night set.} Headline numbers come from it. Day and evening are demonstrations. Today's day set is an f/22 stand-in; the ND8 reshoot is f/11. The stand-in is never used for headline numbers.
+    \item \textbf{Shutter times estimated from the data.} EXIF is the starting guess and the M3e row. Rejected nominal times as the merge's time base.
+    \item \textbf{No ghost removal.} The moving-object bracket is a documented failure, with and without joint weights.
+    \item \textbf{One \texttt{set.yaml} per set.} Nothing scene-specific is hard-coded.
 \end{itemize}
 
-\section{What I verified, and how}
+\section{How I checked the results}
 \begin{itemize}
+    \item \textbf{Tests:} synthetic recovery, optimal vs hat, joint false color, exposure-time estimator, selection bias, tone-map sanity, time-budget prediction, config aperture, sample smoke. Not run yet.
     \item Linearity intercepts: ---
-    \item Shutter-time table (nominal vs estimated): ---
+    \item Shutter-time table (nominal vs estimated), bookend drift, flicker jitter: ---
     \item Noise-model agreement with Project~1 ($K$, read noise): ---
-    \item Tests (synthetic recovery, joint clipping, selection bias, config): ---
-    \item Predicted vs measured SNR: ---
+    \item Predicted vs measured SNR on bracket~B: ---
+    \item Reference residual noise (short / mid / long stacks): ---
 \end{itemize}
 
-\section{What I did not verify}
+\section{Failure modes I actually found}
+\begin{itemize}
+    \item None logged yet. The three crops to extract: a local tone-map halo, the moving-object ghost (false color vs neutral), and a highlight clipped in every frame.
+\end{itemize}
+
+\section{What I am still unsure about}
+\begin{itemize}
+    \item Whether $K$ from the new stacks will agree with $0.4423\pm0.030$ closely enough to keep the Project~1 constants.
+    \item How large the 1/60\,s lamp flicker is, and whether the floor exposure has to move to 1/30\,s.
+    \item Whether the local operator's halos are worse than the global operator's flat midtones.
+    \item Whether the ND8 is actually 3.0\,stops and neutral. That measurement waits on the filter.
+\end{itemize}
+
+\section{AI tools used, and what for}
 \begin{itemize}
     \item ---
 \end{itemize}
