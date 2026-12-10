@@ -39,14 +39,37 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--set", default="bracket_03_night_eval")
     parser.add_argument("--role", default="bracket_A")
-    parser.add_argument("--check-role", default="bracket_B")
-    parser.add_argument("--ref-roles", nargs="*", default=["ref_1_60s", "ref_1_4s", "ref_4s", "ref_30s"])
+    parser.add_argument(
+        "--check-role",
+        default="bracket_B",
+        help='Second bracket for a B-vs-A check. Pass "none" to skip (demo sets).',
+    )
+    parser.add_argument(
+        "--ref-roles",
+        nargs="*",
+        default=None,
+        help="Reference stacks to match. Omit the flag's values (empty) or pass 'none' to skip.",
+    )
     parser.add_argument("--alignment", default=str(ROOT / "validation" / "alignment.json"))
     parser.add_argument("--saturation", default=str(ROOT / "validation" / "saturation.json"))
     parser.add_argument("--defects", default=str(ROOT / "validation" / "defect_mask.npz"))
     parser.add_argument("--linearity", default=str(ROOT / "validation" / "linearity.json"))
+    parser.add_argument(
+        "--eval-times",
+        default=str(ROOT / "validation" / "shutter_times.json"),
+        help="Eval-set times used as fallback for short stops when no linearity patches exist.",
+    )
     parser.add_argument("--out", default=str(ROOT / "validation" / "shutter_times.json"))
     args = parser.parse_args()
+    check_role = (args.check_role or "").strip()
+    if check_role.lower() in {"", "none", "-"}:
+        check_role = ""
+    if args.ref_roles is None:
+        ref_roles = ["ref_1_60s", "ref_1_4s", "ref_4s", "ref_30s"]
+    elif args.ref_roles == [] or args.ref_roles == ["none"]:
+        ref_roles = []
+    else:
+        ref_roles = list(args.ref_roles)
 
     config = load_set(args.set, root=ROOT)
     levels = json.loads(Path(args.saturation).read_text(encoding="utf-8"))["levels"]
@@ -54,16 +77,30 @@ def main() -> int:
     alignment = load_alignment(args.alignment) if Path(args.alignment).is_file() else {}
     blurred = set(config.frames.get("blurred", []))
     dim = set(config.frames.get("dim", []))
-    previous = json.loads(Path(args.linearity).read_text(encoding="utf-8"))
-    patches = {name: [p["box"] for p in fitted] for name, fitted in previous["channels"].items()}
+    patches: dict[str, list] = {}
+    lin_path = Path(args.linearity) if args.linearity else Path()
+    # Demo sets have no linearity.json; skip patches unless the file exists and is for this set.
+    if lin_path.is_file():
+        previous = json.loads(lin_path.read_text(encoding="utf-8"))
+        if previous.get("set") in (None, config.name):
+            patches = {
+                name: [p["box"] for p in fitted] for name, fitted in previous["channels"].items()
+            }
 
-    # ---------------- bracket A: ratio of sums, short frames from patches ----------------
+    # ---------------- primary role: ratio of sums; short frames from patches or eval fallback ----
     print(f"estimating on {args.role}...", flush=True)
     stack_a, rows_a, dropped_a = _load_role(config, args.role, blurred, alignment)
     nominal_a = np.array([row["nominal_t"] for row in rows_a])
     report = estimate_times_report(stack_a, nominal_a, levels, defect)
     ratio_s = report["estimated_s"]
-    short_a = short_times_from_patches(stack_a, ratio_s, patches, levels, defect)
+    if patches:
+        short_a = short_times_from_patches(stack_a, ratio_s, patches, levels, defect)
+    else:
+        short_a = _short_from_eval(nominal_a, Path(args.eval_times))
+        print(
+            f"  no linearity patches; short stops (<{SHORT_SPLIT_S:g} s) from eval-set estimated times",
+            flush=True,
+        )
     final_s, table = _final_table(report["table"], short_a)
     for row in table:
         print(
@@ -72,132 +109,167 @@ def main() -> int:
             f"{row['source']}, {row['confidence']}"
         )
 
-    # Linearity re-fits: with the ratio estimate (independent check for >= split) and the final times.
-    lin_ratio = linearity_patches(stack_a, ratio_s, patches, levels, defect)["diagnosis"]
-    lin_final = linearity_patches(stack_a, final_s, patches, levels, defect)["diagnosis"]
-    print(
-        f"  linearity, ratio times: intercepts {lin_ratio['intercept_min']:.2f}..{lin_ratio['intercept_max']:.2f} DN, "
-        f"{lin_ratio['n_intercepts_within_2se']}/{lin_ratio['n_intercepts']} within 2 SE"
-    )
-    print(
-        f"  linearity, final times: intercepts {lin_final['intercept_min']:.2f}..{lin_final['intercept_max']:.2f} DN, "
-        f"{lin_final['n_intercepts_within_2se']}/{lin_final['n_intercepts']} within 2 SE, shared rms {lin_final['shared_rms']:.4f}"
-    )
+    lin_ratio = lin_final = None
+    if patches:
+        lin_ratio = linearity_patches(stack_a, ratio_s, patches, levels, defect)["diagnosis"]
+        lin_final = linearity_patches(stack_a, final_s, patches, levels, defect)["diagnosis"]
+        print(
+            f"  linearity, ratio times: intercepts {lin_ratio['intercept_min']:.2f}..{lin_ratio['intercept_max']:.2f} DN, "
+            f"{lin_ratio['n_intercepts_within_2se']}/{lin_ratio['n_intercepts']} within 2 SE"
+        )
+        print(
+            f"  linearity, final times: intercepts {lin_final['intercept_min']:.2f}..{lin_final['intercept_max']:.2f} DN, "
+            f"{lin_final['n_intercepts_within_2se']}/{lin_final['n_intercepts']} within 2 SE, shared rms {lin_final['shared_rms']:.4f}"
+        )
 
-    # ---------------- reference stacks: streamed, matched to A, jitter ----------------
-    print("matching reference stacks...", flush=True)
+    # ---------------- reference stacks (optional) ----------------
     by_nominal = {_key(n): i for i, n in enumerate(nominal_a)}
     anchor = int(report["anchor_index"])
     ref_rows = []
-    for role in args.ref_roles:
-        rows_r = [r for r in exif_table(frame_paths(config, role)) if r["file"] not in blurred | dim]
-        if not rows_r:
-            continue
-        nom = float(rows_r[0]["nominal_t"])
-        match = by_nominal.get(_key(nom), anchor)
-        bridge = "same_nominal" if _key(nom) in by_nominal else f"via_{rows_a[anchor]['file']}"
-        ratios = []
-        for r in rows_r:
-            frame = load_mosaic(r["path"])
-            dx, dy = shifts_for([r["file"]], alignment)[0] if alignment else (0.0, 0.0)
-            if np.hypot(dx, dy) >= SKIP_PX:
-                frame = warp_mosaic(frame, dx, dy)
-            ratios.append(frame_ratio(stack_a[match], frame, levels, defect)["ratio"])
-            del frame
-        med = float(np.median(ratios))
-        est_ref = float(ratio_s[match] * med)
-        row = {
-            "role": role,
-            "nominal_s": nom,
-            "bridge": bridge,
-            "bracket_file": rows_a[match]["file"],
-            "n_frames": len(rows_r),
-            "median_ratio_to_bracket": med,
-            "estimated_s": est_ref,
-            "pct_vs_bracket_A_ratio_estimate": (
-                float(100 * (est_ref / ratio_s[match] - 1)) if bridge == "same_nominal" else None
-            ),
-            "pct_vs_power_of_two": float(100 * (est_ref / power_of_two_time(nom) - 1)),
-            "jitter_frac": stack_jitter(ratios),
-        }
-        ref_rows.append(row)
-        print(
-            f"  {role}: est {est_ref:.5f}s ({row['pct_vs_power_of_two']:+.2f}% vs 2^n), "
-            f"jitter {100 * row['jitter_frac']:.2f}%, n={len(rows_r)}, {bridge}"
-        )
+    if ref_roles:
+        print("matching reference stacks...", flush=True)
+        for role in ref_roles:
+            if role not in config.frames:
+                print(f"  skip {role}: not in set.yaml", flush=True)
+                continue
+            rows_r = [r for r in exif_table(frame_paths(config, role)) if r["file"] not in blurred | dim]
+            if not rows_r:
+                continue
+            nom = float(rows_r[0]["nominal_t"])
+            match = by_nominal.get(_key(nom), anchor)
+            bridge = "same_nominal" if _key(nom) in by_nominal else f"via_{rows_a[anchor]['file']}"
+            ratios = []
+            for r in rows_r:
+                frame = load_mosaic(r["path"])
+                dx, dy = shifts_for([r["file"]], alignment)[0] if alignment else (0.0, 0.0)
+                if np.hypot(dx, dy) >= SKIP_PX:
+                    frame = warp_mosaic(frame, dx, dy)
+                ratios.append(frame_ratio(stack_a[match], frame, levels, defect)["ratio"])
+                del frame
+            med = float(np.median(ratios))
+            est_ref = float(ratio_s[match] * med)
+            row = {
+                "role": role,
+                "nominal_s": nom,
+                "bridge": bridge,
+                "bracket_file": rows_a[match]["file"],
+                "n_frames": len(rows_r),
+                "median_ratio_to_bracket": med,
+                "estimated_s": est_ref,
+                "pct_vs_bracket_A_ratio_estimate": (
+                    float(100 * (est_ref / ratio_s[match] - 1)) if bridge == "same_nominal" else None
+                ),
+                "pct_vs_power_of_two": float(100 * (est_ref / power_of_two_time(nom) - 1)),
+                "jitter_frac": stack_jitter(ratios),
+            }
+            ref_rows.append(row)
+            print(
+                f"  {role}: est {est_ref:.5f}s ({row['pct_vs_power_of_two']:+.2f}% vs 2^n), "
+                f"jitter {100 * row['jitter_frac']:.2f}%, n={len(rows_r)}, {bridge}"
+            )
 
     files_a = [row["file"] for row in rows_a]
     del stack_a
 
-    # ---------------- bracket B: same method, its own effective exposures ----------------
-    print(f"checking on {args.check_role}...", flush=True)
-    stack_b, rows_b, dropped_b = _load_role(config, args.check_role, blurred, alignment)
-    nominal_b = np.array([row["nominal_t"] for row in rows_b])
-    report_b = estimate_times_report(stack_b, nominal_b, levels, defect)
-    short_b = short_times_from_patches(stack_b, report_b["estimated_s"], patches, levels, defect)
-    final_b, table_b = _final_table(report_b["table"], short_b)
-    del stack_b
-    by_b = {_key(row["nominal_s"]): row for row in table_b}
+    # ---------------- optional check role ----------------
     check_rows = []
-    dim_b = [row["file"] for row in rows_b if row["file"] in dim]
-    for row_a in table:
-        row_b = by_b.get(_key(row_a["nominal_s"]))
-        if row_b is None:
-            continue
-        check_rows.append(
-            {
-                "nominal_s": row_a["nominal_s"],
-                "final_A": row_a["final_s"],
-                "final_B": row_b["final_s"],
-                "source": row_a["source"],
-                "pct_B_vs_A": float(100 * (row_b["final_s"] / row_a["final_s"] - 1)),
-                "B_frame_dim": rows_b[[ _key(r["nominal_t"]) for r in rows_b ].index(_key(row_a["nominal_s"]))]["file"] in dim,
-            }
-        )
-    for row_b in table_b:
-        if _key(row_b["nominal_s"]) not in by_nominal:
+    dropped_b: list[str] = []
+    dim_b: list[str] = []
+    merge_times = {args.role: [float(t) for t in final_s]}
+    merged = list(table)
+    clean: list[float] = []
+    long_clean: list[float] = []
+    if check_role:
+        print(f"checking on {check_role}...", flush=True)
+        stack_b, rows_b, dropped_b = _load_role(config, check_role, blurred, alignment)
+        nominal_b = np.array([row["nominal_t"] for row in rows_b])
+        report_b = estimate_times_report(stack_b, nominal_b, levels, defect)
+        if patches:
+            short_b = short_times_from_patches(stack_b, report_b["estimated_s"], patches, levels, defect)
+        else:
+            short_b = _short_from_eval(nominal_b, Path(args.eval_times))
+        final_b, table_b = _final_table(report_b["table"], short_b)
+        del stack_b
+        merge_times[check_role] = [float(t) for t in final_b]
+        by_b = {_key(row["nominal_s"]): row for row in table_b}
+        dim_b = [row["file"] for row in rows_b if row["file"] in dim]
+        for row_a in table:
+            row_b = by_b.get(_key(row_a["nominal_s"]))
+            if row_b is None:
+                continue
             check_rows.append(
-                {"nominal_s": row_b["nominal_s"], "final_A": None, "final_B": row_b["final_s"],
-                 "source": row_b["source"], "pct_B_vs_A": None, "B_frame_dim": False}
+                {
+                    "nominal_s": row_a["nominal_s"],
+                    "final_A": row_a["final_s"],
+                    "final_B": row_b["final_s"],
+                    "source": row_a["source"],
+                    "pct_B_vs_A": float(100 * (row_b["final_s"] / row_a["final_s"] - 1)),
+                    "B_frame_dim": rows_b[
+                        [_key(r["nominal_t"]) for r in rows_b].index(_key(row_a["nominal_s"]))
+                    ]["file"]
+                    in dim,
+                }
             )
-    for c in check_rows:
-        pct = "—" if c["pct_B_vs_A"] is None else f"{c['pct_B_vs_A']:+.2f}%"
-        print(f"  {c['nominal_s']:8.5f}s  B vs A {pct}  ({c['source']}{', B dim' if c['B_frame_dim'] else ''})")
+        for row_b in table_b:
+            if _key(row_b["nominal_s"]) not in by_nominal:
+                check_rows.append(
+                    {
+                        "nominal_s": row_b["nominal_s"],
+                        "final_A": None,
+                        "final_B": row_b["final_s"],
+                        "source": row_b["source"],
+                        "pct_B_vs_A": None,
+                        "B_frame_dim": False,
+                    }
+                )
+        for c in check_rows:
+            pct = "—" if c["pct_B_vs_A"] is None else f"{c['pct_B_vs_A']:+.2f}%"
+            print(
+                f"  {c['nominal_s']:8.5f}s  B vs A {pct}  "
+                f"({c['source']}{', B dim' if c['B_frame_dim'] else ''})"
+            )
+        filled = [row for row in table_b if _key(row["nominal_s"]) not in by_nominal]
+        merged = sorted(
+            table + [dict(row, source=row["source"] + " (from bracket B)") for row in filled],
+            key=lambda r: r["nominal_s"],
+        )
+        clean = [c["pct_B_vs_A"] for c in check_rows if c["pct_B_vs_A"] is not None and not c["B_frame_dim"]]
+        long_clean = [
+            c["pct_B_vs_A"]
+            for c in check_rows
+            if c["pct_B_vs_A"] is not None and not c["B_frame_dim"] and c["nominal_s"] >= SHORT_SPLIT_S
+        ]
 
-    # The 1/4 s stop A lost to blur, filled from B.
-    filled = [row for row in table_b if _key(row["nominal_s"]) not in by_nominal]
-    merged = sorted(table + [dict(row, source=row["source"] + " (from bracket B)") for row in filled], key=lambda r: r["nominal_s"])
-
-    clean = [c["pct_B_vs_A"] for c in check_rows if c["pct_B_vs_A"] is not None and not c["B_frame_dim"]]
-    long_clean = [c["pct_B_vs_A"] for c in check_rows if c["pct_B_vs_A"] is not None and not c["B_frame_dim"] and c["nominal_s"] >= SHORT_SPLIT_S]
+    short_note = (
+        "from the even linearity patches"
+        if patches
+        else "from the eval-set estimated times for matching nominal stops (no linearity patches on this set)"
+    )
     payload = {
         "set": config.name,
         "role": args.role,
         "files": files_a,
         "dropped_blurred": dropped_a,
-        "check_role": args.check_role,
+        "check_role": check_role or None,
         "check_dropped_blurred": dropped_b,
         "check_dim_frames": dim_b,
         "method": (
             f"Frames >= {SHORT_SPLIT_S:g} s: adjacent-pair ratio of sums on sites with "
             f"{report['lo_dn']:.0f} DN < value < {report['hi_fraction']:.2f}*S in both frames, outside the "
             "defect mask; channel ratios weighted by site count; chained and anchored at "
-            f"{report['anchor_s']:g} s. Frames < {SHORT_SPLIT_S:g} s: from the even linearity patches "
-            "(slopes fitted on the longer frames, sum of means / sum of slopes), because only lamp-edge "
-            "sites overlap there and a sub-pixel shift moves their ratio by a few percent. "
-            "Each bracket is merged with its own final times (bracket B has light dips)."
+            f"{report['anchor_s']:g} s. Frames < {SHORT_SPLIT_S:g} s: {short_note}."
         ),
         "split_s": SHORT_SPLIT_S,
         "max_channel_spread_frac": report["max_channel_spread_frac"],
         "table": merged,
-        "merge_times_s": {args.role: [float(t) for t in final_s], args.check_role: [float(t) for t in final_b]},
+        "merge_times_s": merge_times,
         "pairs": report["pairs"],
         "bracket_B_check": check_rows,
         "B_vs_A_max_abs_pct_no_dips": max(map(abs, clean)) if clean else None,
         "B_vs_A_max_abs_pct_long_no_dips": max(map(abs, long_clean)) if long_clean else None,
         "reference_match": ref_rows,
-        "linearity_with_ratio_times": _lin(lin_ratio),
-        "linearity_with_final_times": _lin(lin_final),
+        "linearity_with_ratio_times": _lin(lin_ratio) if lin_ratio else None,
+        "linearity_with_final_times": _lin(lin_final) if lin_final else None,
     }
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -206,13 +278,32 @@ def main() -> int:
     return 0
 
 
+def _short_from_eval(nominal: np.ndarray, eval_times_path: Path) -> dict[int, dict]:
+    """Map short nominal stops to the eval set's final estimated times (by nearest label)."""
+    out: dict[int, dict] = {}
+    if not eval_times_path.is_file():
+        for i, nom in enumerate(nominal):
+            if float(nom) < SHORT_SPLIT_S:
+                out[i] = {"time_s": None, "n_patches": 0, "spread_frac": None}
+        return out
+    table = json.loads(eval_times_path.read_text(encoding="utf-8")).get("table") or []
+    by_nom = {_key(row["nominal_s"]): float(row["final_s"]) for row in table}
+    for i, nom in enumerate(nominal):
+        if float(nom) >= SHORT_SPLIT_S:
+            continue
+        t = by_nom.get(_key(nom))
+        out[i] = {"time_s": t, "n_patches": 0, "spread_frac": None, "from_eval_set": True}
+    return out
+
+
 def _final_table(ratio_table: list[dict], short: dict[int, dict]) -> tuple[np.ndarray, list[dict]]:
     final, rows = [], []
     for row in ratio_table:
         i = row["index"]
         nom = row["nominal_s"]
         if i in short and short[i]["time_s"] is not None:
-            t, source, conf = short[i]["time_s"], "linearity patches", "low"
+            src = "eval-set times" if short[i].get("from_eval_set") else "linearity patches"
+            t, source, conf = short[i]["time_s"], src, "low"
             extra = {"n_patches": short[i]["n_patches"], "patch_spread_frac": short[i]["spread_frac"]}
         elif i in short:
             t, source, conf = power_of_two_time(nom), "power of two (no patch in range)", "low"

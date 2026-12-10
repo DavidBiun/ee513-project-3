@@ -155,7 +155,12 @@ frames:
     - ref_t00250ms_1-4s_k13_DSC_0047.NEF   # sharpness 0.92 of its exposure group
     - ref_t04000ms_4s_k23_DSC_0077.NEF   # sharpness 0.74 of its exposure group
 wb_patch: [1132, 1140, 1286, 1376]   # white wall below the painting (Step 14). Gains from the M3 merge: R 1.34, B 3.22. The sign is yellow (B/G 0.12), not neutral
-crops: null
+crops:              # Step 15 tone-map comparison (same boxes for global and local)
+  led: [3189, 4983, 3573, 5367]       # blue-white LED on the phone (halo / highlight)
+  sign: [2018, 2744, 2402, 3128]      # yellow turtle sign (edges + saturated colour)
+  fern: [3240, 3928, 3624, 4312]      # fern under the table (deepest shadow)
+  leaves: [192, 3712, 576, 4096]      # plant against lamp-lit wall (high-contrast edges)
+  ghost: [3536, 2744, 3856, 3064]     # moving-object crop (Step 11 box; failure / ghost)
 patches: null       # fill after choosing evaluation patches (Step 8/13)
 operating_point: validation/operating_point.json
 merge:              # Step 14: merge rendered per role (frozen operating point)

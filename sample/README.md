@@ -1,5 +1,3 @@
 # Sample bracket
 
-A cropped bracket (about 512×512 per frame, every exposure) will be committed
-here as `bracket.npz` plus an EXIF table. `scripts/reproduce.py --sample` and
-`tests/test_smoke_sample.py` run against that file. It is not in the tree yet.
+512×512 crop `[1600, 2400, 2112, 2912]` of `bracket_03_night_eval` / `bracket_B` (all exposures), as `bracket.npz` plus `exif.json`. Used by `python -m hdr sample --out ...` and `scripts/reproduce.py --sample`.

@@ -24,184 +24,178 @@ Demo video: ---}
 
 \begin{abstract}
 \noindent
-I built a classical HDR pipeline for raw NEF brackets from a tethered Nikon D5200 on a tripod, on the Project~1 noise model. The merge is a weighted average of radiance on the Bayer mosaic, demosaiced once with Malvar--He--Cutler. Joint clipping keeps color channels on the same frames. The night set is the evaluation scene; day and evening sets are demonstrations. With 30\,s of light the same model compares one long frame, a burst, and a bracket. Headline numbers are not in yet.
+I built a classical HDR pipeline for raw NEF brackets from a tethered Nikon D5200 on a tripod, weighted by the Project~1 noise model. The merge is a weighted average of radiance on the Bayer mosaic, demosaiced once with a hybrid Malvar--He--Cutler / bilinear path. On the night evaluation set, noise-optimal merge M3 reaches $e(p)=0.69\pm0.29$\,\% against $3.8\pm2.6$\,\% for one metered frame, and about 25 vs 14 stops of predicted dynamic range at SNR\,1. Durand local tone mapping ships (chosen on \texttt{bracket\_02\_night}). The optional 30\,s light-budget experiment was not shot.
 \end{abstract}
 
 \section{Pipeline and calibration}
 
-NEF brackets are loaded as an RGGB mosaic, aligned per color plane, given estimated shutter times, merged, demosaiced once, and tone mapped for display. ISO is 100 on every frame. Constants carried from Project~1: black $0$, white $16383$, $K=0.4423$\,DN/$e^-$, read noise $2.27\,e^- = 1.01$\,DN. The diagram is not drawn yet.
+NEF brackets are loaded as an RGGB mosaic, aligned per color plane, given estimated shutter times, merged, demosaiced once, and tone mapped for display. ISO is 100 on every frame. Constants carried from Project~1: black $0$, $K=0.4423$\,DN/$e^-$, read noise $\sigma_r^2=1.01$\,DN$^2$. Per-channel saturation is taken from the histogram pile-up (R/B 16383, Gr/Gb 16199\,DN).
 
 \begin{figure}[ht]
 \centering
-\fbox{\parbox[c][1.5in][c]{0.92\linewidth}{\centering Pipeline diagram}}
+\begin{verbatim}
+NEF -> load/calibrate -> align -> shutter times
+    -> merge (M3) -> demosaic+WB+CCM -> radiance
+    -> Durand (ship) / Reinhard (compare) -> PNG
+\end{verbatim}
 \caption{Load, align, estimate shutter times, merge on the mosaic, demosaic and color, tone map.}
 \label{fig:pipeline}
 \end{figure}
 
 \section{Captures}
 
-One log per set is in \texttt{images/<set>/capture\_log.md}. Frame counts below are placeholders.
+One log per set is in \texttt{images/<set>/capture\_log.md}. Headline numbers use only the evaluation set.
 
 \begin{center}
 \begin{tabular}{llll}
 \toprule
-Set & Light & Filter & Frames \\
+Set & Light & Filter & Role \\
 \midrule
-night & --- & none & --- \\
-day\_f22 & --- & none & --- \\
-day\_nd8 & --- & ND8 & --- \\
-evening & --- & none & --- \\
-budget & --- & none & --- \\
+\texttt{bracket\_03\_night\_eval} & lamps, blackout & none & evaluation (A/B, refs, moving, darks) \\
+\texttt{bracket\_02\_night} & lamps & none & demo (ship decision) \\
+\texttt{bracket\_01\_cloudy\_day} & rainy day & none & captured; pipeline omit for time \\
+budget / evening / ND8 & --- & --- & not shot \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \section{Linearity}
 
-Signal versus exposure time for patches that do not clip should be a line through the origin. The free-intercept fit and the fractional residual versus time are not measured yet. An intercept consistent with 0 means the camera's black subtraction is right.
+On bracket~A (power-of-two times), median $|b|=1.2\pm1.1$\,DN (27 of 32 intercepts within 2\,SE): black level right to about 1\,DN. Dark and bright patches differ by $+0.1$\,\%: no brightness dependence above about 1\,\%. See \texttt{validation/linearity\_mean.png}, \texttt{linearity\_residual.png}.
 
 \section{Shutter times}
 
-The merge uses estimated relative times from overlapping well-exposed pixels, anchored at the 1\,s frame. EXIF is the initial guess. Bookend drift and the 1/60\,s flicker jitter will be reported with this table.
-
-\begin{center}
-\begin{tabular}{lccc}
-\toprule
-Nominal & Estimated & Difference & Note \\
-\midrule
---- & --- & --- & --- \\
-\bottomrule
-\end{tabular}
-\end{center}
+Frames $\ge0.1$\,s from adjacent-pair ratios, anchored at 1\,s; shorter stops from even linearity patches. On A, 15 and 30\,s run about $+8.5$\,\% long; B agrees within 0.65\,\% on the non-dip frames. Stack jitter 0.16--0.35\,\%.
 
 \section{Alignment}
 
-Each frame is aligned to the middle of the bracket. Shifts are in mosaic pixels. On a tethered tripod the expected result is near zero.
-
-\begin{center}
-\begin{tabular}{lcc}
-\toprule
-Frame & $dx$ (px) & $dy$ (px) \\
-\midrule
---- & --- & --- \\
-\bottomrule
-\end{tabular}
-\end{center}
+Every frame is measured directly against one session target on Gr (upsampled phase correlation on textured tiles, median shift, trusted when the tile spread is small). Evaluation set: the mean of six steady 4\,s frames; max trusted motion 1.49\,px; edge mismatch falls 55--63\,\% after the shift; untrusted and blurred frames stay unwarped. \texttt{bracket\_02\_night}: the camera moved about 4.7\,px during the session, so the mean of its bookends was a double image and five short frames came out untrusted. Aligned instead to its single 1\,s bracket frame, all 12 frames are trusted (shifts $-1.1$ to $+4.1$\,px) and the residual local misregistration is at most about 1\,px.
 
 \section{Noise model}
 
-Per-pixel temporal mean and variance on the reference stacks, binned and fit as $\mathrm{Var}=K\mu+\sigma_r^2+q\mu^2$, compared with Project~1 ($K=0.4423\pm0.030$, $\sigma_r^2\approx1.01$\,DN$^2$). The low-end deviation from black-floor clipping will be marked on the plot. Whether to keep the Project~1 constants is not decided yet.
+Temporal PTC on the 1/4 and 4\,s stacks: free-$K$ fit $0.433\pm0.026$; \textbf{keep Project~1} $K=0.4423$, $\sigma_r^2=1.01$. Figure: \texttt{validation/noise\_model.png}.
 
 \begin{figure}[ht]
 \centering
-\fbox{\parbox[c][1.5in][c]{0.92\linewidth}{\centering Noise-model plot}}
+\includegraphics[width=0.92\linewidth]{noise_model.png}
 \caption{Measured variance bins, the Project~1 line, and the new fit.}
 \label{fig:noise}
 \end{figure}
 
 \section{Ablation}
 
-Noise-corrected relative RMS error $e(p)$, mean $\pm$ sample std over patches, on bracket~B. Thresholds are tuned on bracket~A and then frozen. Operating point: \texttt{lo} = ---\,DN, \texttt{hi} = --- of empirical saturation.
+Noise-corrected relative RMS error $e(p)$, mean $\pm$ sample std over 14 plane-patches on bracket~B. Frozen operating point: \texttt{lo}$=10$\,DN, \texttt{hi}$=0.85\,S$.
 
 \begin{center}
 \begin{tabular}{llc}
 \toprule
 Method & Role & $e(p)$ \\
 \midrule
-B1 & single metered frame & --- \\
-B2 & per-patch best frame & --- \\
-B3 & equal-weight merge & --- \\
-M1 & hat, per-channel clip & --- \\
-M2 & hat, joint clip & --- \\
-M3 & noise-optimal, joint clip & --- \\
-M3e & M3 with EXIF times & --- \\
+B1 & single metered frame & $3.80\pm2.58$\,\% \\
+B2 & per-patch best frame & $1.92\pm1.78$\,\% \\
+B3 & equal-weight merge & $1.38\pm0.22$\,\% \\
+M1 & hat, per-channel clip & $0.70\pm0.29$\,\% \\
+M2 & hat, joint clip & $0.75\pm0.31$\,\% \\
+M3 & noise-optimal (shipped) & $\mathbf{0.69\pm0.29}$\,\% \\
+M3j & M3, joint blocks & $0.75\pm0.32$\,\% \\
+M3e & M3 with EXIF times & $2.99\pm0.67$\,\% \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \section{SNR and dynamic range}
 
-Reference residual noise: short ---, mid ---, long ---. Dynamic range from SNR $=1$ and SNR $=10$ up to the brightest radiance still unclipped in the shortest frame, compared with the 14.0\,stops of one frame from Project~1. The predicted curve from $\mathrm{Var}[M]$ is not overlaid yet.
+Predicted DR (SNR\,1): single 13.7 stops, M3 25.0 stops; at SNR\,10, M3 20.2 stops. Project~1 single-frame floor 14.0 stops. Figure: \texttt{validation/eval\_snr.png}.
 
 \begin{figure}[ht]
 \centering
-\fbox{\parbox[c][1.5in][c]{0.92\linewidth}{\centering SNR versus radiance}}
+\includegraphics[width=0.92\linewidth]{eval_snr.png}
 \caption{Measured SNR for each method, with the noise-model prediction.}
 \label{fig:snr}
 \end{figure}
 
 \section{Joint clipping}
 
-Per-channel clipping (M1) and joint 2$\times$2 clipping (M2) on the moving-object bracket, the evening set, and a saturated colored highlight. Crops are not made yet.
+On the moving crop, false-color pixels ($>20$\,\% of luminance): M1 55, M2 2, M3 10, M3j 0. Static highlights need no fix. Figures: \texttt{merge\_v2\_moving.png}, \texttt{merge\_v2\_highlight.png}.
 
 \begin{figure}[ht]
 \centering
-\fbox{\parbox[c][1.5in][c]{0.92\linewidth}{\centering M1 versus M2 crops}}
+\includegraphics[width=0.92\linewidth]{merge_v2_moving.png}
 \caption{False color from per-channel clipping beside the neutral ghost from joint clipping.}
 \label{fig:joint}
 \end{figure}
 
 \section{Tone mapping}
 
-Both operators work on luminance and restore color by ratio, then gamut clip and sRGB encode. Global is extended Reinhard. Local is Durand--Dorsey. The same crops, parameters fixed, across day, evening, and night. Which operator I would ship is one paragraph after the crops exist. Mertens (OpenCV defaults) is shown beside the shipped tone map and is not scored on the radiance metric, because it does not produce radiance.
+Global: extended Reinhard. Local: Durand--Dorsey (bilateral at 1/4 resolution, robust base compression to contrast 100, $k\le1$, white at output p99.9, colour $s{=}0.7$). On bracket~B ($k{=}1$) the test is weak. On \texttt{bracket\_02\_night} ($k{=}0.66$, 12.5 stops) Durand keeps the aquarium and the lamp-lit wall that Reinhard blows out, with no halo at 100\,\% on \texttt{plant\_edge} (dark leaves against the bright wall) or \texttt{aquarium}: \textbf{ship local}. Pixels with a channel at 254+: Durand 0.53\,\%, Reinhard 8.6\,\%, Mertens 1.8\,\%. The cost is a dark image (luma median 31 vs 86 and 56). Mertens (OpenCV defaults, display space) is not scored on $e(p)$; on bracket~B it clips least (0.018\,\%) and has the flattest contrast.
 
 \begin{figure}[ht]
 \centering
-\fbox{\parbox[c][1.5in][c]{0.92\linewidth}{\centering Tone-map and Mertens crops}}
-\caption{Global, local, and Mertens on the same crops.}
+\includegraphics[width=0.92\linewidth]{tonemap_bracket_02_night_bracket_full_crops.png}
+\caption{Global, local, and crop comparison on the night demo set (ship decision).}
 \label{fig:tonemap}
 \end{figure}
 
 \section{Time budget}
 
-With 30\,s of light at ISO~100: one 30\,s frame, a burst, and a 15+8+4+2+1\,s bracket. The figure will show measured SNR versus photoelectron rate, the prediction with and without black-floor bias, and a map of photoelectrons per second (not photons).
+\textbf{Not shot.} Ambition~4 (one 30\,s frame vs burst vs bracket for a fixed light budget) remains a written prediction only. Deliverables rest on ambitions 1--3.
+
+\section{Demo set}
+
+\texttt{bracket\_02\_night}: alignment, effective times, wall-patch WB (R\,1.136, B\,3.700), Durand/Reinhard, Mertens, predicted-SNR demo figure (\texttt{demo\_bracket\_02\_night.png}). No reference; day set omitted for time.
 
 \begin{figure}[ht]
 \centering
-\fbox{\parbox[c][1.5in][c]{0.92\linewidth}{\centering Time-budget SNR and photon map}}
-\caption{S1, S2, S2b, and S3 against the predicted curves. Three regimes shaded.}
-\label{fig:budget}
+\includegraphics[width=0.92\linewidth]{demo_bracket_02_night.png}
+\caption{Shipped tone map, Mertens, and predicted SNR on the night demo set.}
+\label{fig:demo}
 \end{figure}
-
-Verdict: ---
-
-\section{Day and evening}
-
-No reference for these sets. The frozen pipeline and the predicted noise maps are the evidence. Headline numbers stay on the night set. The f/22 stand-in versus the ND8 reshoot (clipped fraction, sharpness, median predicted SNR) is not run yet.
 
 \section{Latency}
 
-Ten runs, first discarded, mean $\pm$ sample std. Full mosaic about $6036\times4020$, plus a $1024^2$ crop. Hardware: AMD Ryzen 9 5900XT, CPU only. Slowest stage: ---
+Ryzen 9 5900XT, CPU only, first run discarded. \textbf{Full resolution} (bracket~A, 11 frames, $6036\times4020$ mosaic, 3 runs): end-to-end $37.1\pm0.1$\,s; \textbf{slowest stage: the merge} (two weighted passes, M2 then M3). Sample crop ($512\times512$, 12 frames, 9 runs): $1.31\pm0.08$\,s, merge and demosaic tied. Mertens on 12 full frames takes 168\,s to render and 34\,s to fuse (context, not a stage).
 
 \begin{center}
-\begin{tabular}{lcc}
+\begin{tabular}{lrr}
 \toprule
-Stage & Time (ms) & Fraction \\
+Stage & Full res (s) & Sample (ms) \\
 \midrule
---- & --- & --- \\
+NEF decode & $3.9$ & -- \\
+warp & $0.7$ & -- \\
+merge (M2 + M3) & $\mathbf{13.6}$ & $433\pm32$ \\
+demosaic + colour & $10.5$ & $420\pm18$ \\
+tone map (Durand) & $6.0$ & $70\pm9$ \\
+write & $2.1$ & $34\pm3$ \\
 \midrule
-End to end & --- & --- \\
+End to end & $37.1\pm0.1$ & $1313\pm79$ \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \section{Failure crops}
 
-Three crops, not yet extracted: a local tone-map halo at a high-contrast edge, the moving-object ghost (M1 false color beside M2's neutral ghost), and a highlight clipped in every frame, shown with its flag mask.
+(1)~Durand showed no halo on the ship crops, so the display-space failure is the Mertens contour rings from whitening every frame's own clipped sites (Fig.~\ref{fig:rings}; fixed by whitening only the merge's clipped sites and clamping each channel at 1). (2)~Moving-object ghost: M1 false color vs M2/M3j neutral ghost. (3)~Highlight clipped in every frame: the bulb / blue LED in \texttt{bracket\_02\_night}, filled from the shortest frame (lower bound) and neutralized.
 
 \begin{figure}[ht]
 \centering
-\fbox{\parbox[c][1.5in][c]{0.92\linewidth}{\centering Failure crops}}
-\caption{Halo, moving-object ghost, and a site clipped in every frame.}
-\label{fig:fail}
+\includegraphics[width=0.8\linewidth]{failure_mertens_rings.png}
+\caption{Mertens on the LED crop: whitening each frame's clips (left) draws rings; no whitening (centre) loses the white core; whitening only the merge's clipped sites (right, shipped).}
+\label{fig:rings}
 \end{figure}
 
 \section{What the pipeline can invent}
 
-The merge can average moving objects into ghosts. Per-channel clipping invents colors that were never in the scene; joint clipping is the fix. Local tone mapping invents edge contrast and halos. Demosaicing invents color at edges, inherited from Project~2. Lens glare adds light that is not in the scene next to bright sources; it was not measured. Black-floor clipping makes the deepest shadows read brighter than they are. Smoothing the first-pass radiance sets the weights only and does not change the merged values. Checks, once the data exist: comparison with the reference, full-resolution crops, and the time-budget prediction against the measurement.
+The merge can average moving objects into ghosts. Per-channel clipping invents colors that were never in the scene; joint clipping is the fix. Local tone mapping invents edge contrast and halos (none called artefacts on the ship crops). Demosaicing invents color at edges (Project~2): on \texttt{bracket\_02\_night} dark leaves against a wall about 100$\times$ brighter carry thin orange/blue outlines that are already in the linear radiance; Reinhard's near-white wall makes them vivid, Durand shows them faintly (Fig.~\ref{fig:fringe}). An apparent misregistration there was real and fixed, but was not their cause. Lens glare was not measured. Black-floor clipping makes the deepest shadows read brighter than they are (size from the model; M3's \texttt{lo} cut keeps such frames out). Smoothing $\tilde\Phi$ sets weights only. Exposure fusion depends on how clipped sites are shown (Step~16). Checks: reference comparison, full-resolution crops, unwarped noise-model check.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.8\linewidth]{failure_edge_fringe.png}
+\caption{\texttt{plant\_edge} on \texttt{bracket\_02\_night}: Reinhard, Durand, Mertens. Colour outlines at an extreme-contrast edge.}
+\label{fig:fringe}
+\end{figure}
 
 \section{What I learned}
 
----
+Estimated shutter times matter as much as the merge weights (M3e is 3\,\% error). A flat tuning surface still needs a frozen centre, not an edge. Ship the tone map on a set where $k<1$; the evaluation bracket alone was too narrow. Ambitions must leave room to drop an off-label capture.
 
 \end{document}

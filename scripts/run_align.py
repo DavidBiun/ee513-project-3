@@ -32,6 +32,20 @@ def main() -> int:
     p.add_argument("--roles", nargs="*", default=ROLES)
     p.add_argument("--target-role", default="ref_4s")
     p.add_argument("--target-n", type=int, default=6, help="first N target-role frames not listed as dim")
+    p.add_argument(
+        "--target-files",
+        nargs="*",
+        default=None,
+        help="exact target frames (file names in --target-role); overrides --target-n. Use one "
+        "sharp frame when the candidates are not co-registered (bracket_02_night: the bookends "
+        "sit at two positions ~4.7 px apart, so their mean is a double image)",
+    )
+    p.add_argument(
+        "--max-spread",
+        type=float,
+        default=align.MAX_SPREAD_PX,
+        help=f"trust limit on the tile spread, mosaic px (default {align.MAX_SPREAD_PX}); recorded in the JSON",
+    )
     p.add_argument("--out", default=str(ROOT / "validation" / "alignment.json"))
     p.add_argument(
         "--cache",
@@ -53,7 +67,15 @@ def main() -> int:
             assert_aperture(config, float(row["f_number"]))
 
     # Target: mean radiance of the first steady frames of the target role.
-    t_rows = [r for r in exif_table(frame_paths(config, a.target_role)) if r["file"] not in dim][: a.target_n]
+    t_all = [r for r in exif_table(frame_paths(config, a.target_role)) if r["file"] not in dim]
+    if a.target_files:
+        want = list(a.target_files)
+        t_rows = [r for r in t_all if r["file"] in want]
+        missing = sorted(set(want) - {r["file"] for r in t_rows})
+        if missing:
+            raise SystemExit(f"--target-files not in {a.target_role} (or marked dim): {missing}")
+    else:
+        t_rows = t_all[: a.target_n]
     cache = Path(a.cache) / config.name
     cache.mkdir(parents=True, exist_ok=True)
     target_key = "_".join(r["file"].split("_")[-1].split(".")[0] for r in t_rows)
@@ -87,6 +109,14 @@ def main() -> int:
             records.append(rec)
         print(f"  {role}: {len(rows[role])} frames", flush=True)
 
+    # Trust from the cached measurement, re-judged with this run's spread limit.
+    for r in records:
+        r["trusted"] = bool(
+            r["n_tiles"] >= align.MIN_TILES
+            and r["spread"] is not None
+            and r["spread"] <= a.max_spread
+        )
+
     align.flag_blur([r for r in records if r["role"] not in NO_BLUR_CHECK])
     for r in records:
         r.setdefault("sharp_ratio", None)
@@ -108,18 +138,20 @@ def main() -> int:
     payload = {
         "set": config.name,
         "method": (
-            "Each frame measured directly against one target (mean Gr radiance of the first "
-            f"{len(t_rows)} {a.target_role} frames not marked dim); no chaining. Upsampled phase "
+            "Each frame measured directly against one target (mean Gr radiance of "
+            f"{len(t_rows)} {a.target_role} frame(s) not marked dim"
+            f"{', chosen by --target-files' if a.target_files else ''}); no chaining. Upsampled phase "
             "correlation (scikit-image) in log DN on up to "
             f"{align.MAX_TILES} textured Gr tiles of {align.TILE_PX} px that are above "
             f"{align.MIN_TILE_DN:.0f} DN and below {align.HI_FRACTION:.0%} of Gr saturation at the "
             "frame's exposure. Shift = median over tiles; spread = largest tile IQR. Trusted when "
-            f">= {align.MIN_TILES} tiles and spread <= {align.MAX_SPREAD_PX} px; untrusted frames are "
+            f">= {align.MIN_TILES} tiles and spread <= {a.max_spread} px; untrusted frames are "
             f"not warped. Blurred when tile sharpness < {align.BLUR_RATIO} of its exposure group "
             "(median for 3+ frames, maximum for 2). Per-plane warp only at >= "
             f"{align.SKIP_PX} px."
         ),
         "target": {"role": a.target_role, "files": [r["file"] for r in t_rows]},
+        "max_spread_px": a.max_spread,
         "max_shift_px": max((r["magnitude"] for r in usable), default=None),
         "blurred": [r["file"] for r in records if r["blurred"]],
         "untrusted": [r["file"] for r in records if not r["trusted"]],

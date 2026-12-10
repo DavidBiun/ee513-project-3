@@ -84,8 +84,17 @@ frames:
   # excluded (not on disk): DSC_0026 (between 2.5 s and 3 s): not on disk
   warmup:           # bookend 1 is 4.6% low (lamp warm-up); use bookends 2-4 for drift
     - bookend1_t01000ms_1s_DSC_0001.NEF
+  # blurred: none flagged on bookend / bracket_full (Step 18 align)
+  # alignment: the camera moved ~4.7 px (x) during the session; bookends 2/4 sit apart from bookend 3,
+  # so align against bookend 3 alone (--target-files), not the bookend mean (a double image)
 wb_patch: [732, 3152, 838, 3266]    # white wall right of the door frame (Step 14). Gains from the 4 s frame: R 1.13, B 3.72 (8 s clips here)
-crops: null
+crops:              # Step 18 tone-map / Mertens / failure figures (384 px, even)
+  bulb: [1018, 270, 1402, 654]         # blue LED shelf (clipped in every frame)
+  lamp_edge: [344, 1808, 728, 2192]    # lamp-lit wall below the ceiling lamp (soft shadow; no hard edge)
+  plant_edge: [780, 1560, 1164, 1944]  # dark leaves against the lamp-lit wall (halo + registration test)
+  shadow: [3308, 1808, 3692, 2192]     # deep shadow under / near aquarium stand
+  aquarium: [2456, 5640, 2840, 6024]   # aquarium edge (mid-tone / glass)
+  colour: [1628, 128, 2012, 512]       # pink neon heart / saturated colour
 patches: null
 operating_point: validation/operating_point.json
 merge:              # Step 14: merge rendered per role

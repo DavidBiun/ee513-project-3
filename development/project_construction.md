@@ -2,7 +2,7 @@
 
 David R. Biun, EE 513. Revised from the Nov 24 proposal. Updated Dec 9 (evening) with the captures as shot and the Step 6 calibration results.
 
-**Status (Dec 9):** captures done for the day set, a night demo set and the night evaluation session; Steps 0, 6–14 done. Step 14: linear sRGB radiance for `bracket_B` (M3) and `moving` (M3j); WB from wall patch R 1.34 / B 3.22; MHC+bilinear hybrid; shading skipped. Evening not shot. Still to shoot: time-budget (needs dark), evening (optional), ND8 day (optional). Next: Step 15 tone mapping.
+**Status (Dec 10):** Steps 0, 6–16, 18–21 done (demo set realigned Dec 10); **Step 17 skipped** (budget not shot). **Shipped tone map: Durand (local)** — decided on `bracket_02_night` (k = 0.66; `lamp_edge` / `aquarium` keep detail, no artefact halo). Day set omitted for time. CLI default `--tonemap local`. Evening / ND8 not shot.
 
 ---
 
@@ -30,21 +30,21 @@ Ambition items carried by this story:
 1. **Noise model reused and validated.** The Project 1 gain and read noise are checked against the temporal statistics of the new reference stacks, then used to predict the merged map's noise.
 2. **Joint cross-channel weights.** If any channel of a 2×2 Bayer block clips in a frame, the whole block is dropped from that frame, so all channels average the same frames. This removes false color under motion (M2, M3j) but throws away the other channels' best samples where one channel nears clipping, so on a static scene it costs noise (Step 12: 14 % of bracket A's sites lose more than 10 % SNR at the frozen operating point). The shipped noise-optimal merge (M3) therefore cuts per site; M3j is the motion-safe switch, and the report shows the trade-off.
 3. **Noise-optimal (inverse-variance) weights vs. hat weights.** Shown with an ablation table and an SNR-vs-radiance curve.
-4. **Off-label: "How should you spend 30 seconds of light?"** In a dim scene, a single 30 s frame, a 15 × 2 s burst and a 15+8+4+2+1 s bracket (all 30 s in total) are compared. The noise model predicts which wins at each brightness, and the measurement checks it. A **photon-count map** (photoelectrons per second per pixel) is folded in.
+4. **Off-label: "How should you spend 30 seconds of light?"** In a dim scene, a single 30 s frame, a 15 × 2 s burst and a 15+8+4+2+1 s bracket (all 30 s in total) are compared. The noise model predicts which wins at each brightness, and the measurement checks it. A **photon-count map** (photoelectrons per second per pixel) is folded in. **Skipped (Dec 9):** not shot; report states the omission (Step 21). Deliverables rest on ambitions 1–3.
 
 ## 1.3 What changed from the proposal
 
-| Proposal | This plan | Why |
-|---|---|---|
-| Baseline: tuned Mertens fusion | Quantitative baselines: single metered frame, per-patch best single frame, equal-weight merge. Mertens kept as a **display-space** comparison with default parameters | Mertens outputs a display image, not radiance, so the radiance metric cannot score it, and there was no criterion to tune it against |
-| Metric: std/mean in flat patches "against" the reference | Noise-corrected relative RMS error of merge minus reference, per patch, plus an SNR-vs-radiance curve and dynamic range in stops | The old metric mixed within-patch texture with error vs. reference. Differencing against the reference cancels texture, so patches no longer need to be flat |
-| One reference stack (20–30 frames) | Four reference stacks as shot (1/60, 1/4, 4, 30 s), about 20 frames each | A single exposure cannot give a reference across the whole dynamic range |
-| "Tuned on one bracket, fixed on the rest" with one scene | Brackets A (tune) and B (test) of the night evaluation scene, plus the day and evening sets | There must be a "rest" |
-| Alignment implied | Alignment run and shifts reported (Step 7) | The guidelines require it |
-| No capture log | Capture log per experiment (template in Step 1) | The guidelines require it |
-| No reference residual noise | Reported (Step 13) | The guidelines require it |
-| EXIF shutter times | Times estimated from data and compared with EXIF (Step 8) | Nominal times are not actual times |
-| One evaluation scene, unspecified light | The evaluation scene is **`bracket_03_night_eval`** (lamps only, blackout curtains). The day set is a demonstration set: a rainy-day bracket at f/8 (`bracket_01_cloudy_day`), with no ND filter needed | The headline numbers must not depend on a filter or the weather |
+| Proposal                                                 | This plan                                                                                                                                                                                           | Why                                                                                                                                                          |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Baseline: tuned Mertens fusion                           | Quantitative baselines: single metered frame, per-patch best single frame, equal-weight merge. Mertens kept as a **display-space** comparison with default parameters                               | Mertens outputs a display image, not radiance, so the radiance metric cannot score it, and there was no criterion to tune it against                         |
+| Metric: std/mean in flat patches "against" the reference | Noise-corrected relative RMS error of merge minus reference, per patch, plus an SNR-vs-radiance curve and dynamic range in stops                                                                    | The old metric mixed within-patch texture with error vs. reference. Differencing against the reference cancels texture, so patches no longer need to be flat |
+| One reference stack (20–30 frames)                       | Four reference stacks as shot (1/60, 1/4, 4, 30 s), about 20 frames each                                                                                                                            | A single exposure cannot give a reference across the whole dynamic range                                                                                     |
+| "Tuned on one bracket, fixed on the rest" with one scene | Brackets A (tune) and B (test) of the night evaluation scene, plus the day and evening sets                                                                                                         | There must be a "rest"                                                                                                                                       |
+| Alignment implied                                        | Alignment run and shifts reported (Step 7)                                                                                                                                                          | The guidelines require it                                                                                                                                    |
+| No capture log                                           | Capture log per experiment (template in Step 1)                                                                                                                                                     | The guidelines require it                                                                                                                                    |
+| No reference residual noise                              | Reported (Step 13)                                                                                                                                                                                  | The guidelines require it                                                                                                                                    |
+| EXIF shutter times                                       | Times estimated from data and compared with EXIF (Step 8)                                                                                                                                           | Nominal times are not actual times                                                                                                                           |
+| One evaluation scene, unspecified light                  | The evaluation scene is `bracket_03_night_eval` (lamps only, blackout curtains). The day set is a demonstration set: a rainy-day bracket at f/8 (`bracket_01_cloudy_day`), with no ND filter needed | The headline numbers must not depend on a filter or the weather                                                                                              |
 
 ## 1.4 Decisions already made (override any of them)
 
@@ -52,13 +52,13 @@ Ambition items carried by this story:
 - **Merge on the raw CFA mosaic, then demosaic once** with Project 2's Malvar–He–Cutler. This keeps the merge and the metric independent of demosaicing. Near extreme contrast (the bulb) MHC rings, so bilinear is used there (Step 14).
 - **Global tone map:** extended Reinhard on luminance. **Local tone map:** Durand–Dorsey bilateral base/detail on log luminance.
 - **Mertens:** OpenCV defaults, compared only in display space. The proposal's "tuned weights" claim is dropped.
-- **Evaluation scene: `bracket_03_night_eval`.** Lamplight behind blackout curtains is the steadiest light available and needs no filter. One untouched setup holds brackets A and B, the reference stacks, the moving-object bracket and the darks. All headline numbers come from it.
+- **Evaluation scene:** `bracket_03_night_eval`**.** Lamplight behind blackout curtains is the steadiest light available and needs no filter. One untouched setup holds brackets A and B, the reference stacks, the moving-object bracket and the darks. All headline numbers come from it.
 - **Shutter times:** estimated from the data. EXIF is the starting guess and an ablation row.
 - **Ghost removal for brackets is out of scope.** The moving-object bracket is shown as a documented failure, with and without joint weights.
-- **Day set: `bracket_01_cloudy_day`**, rainy day, **f/8**, 1/60–30 s in 1/3-stop steps with four 1 s bookends. On a rainy day the window stays unclipped at f/8, 1/60 s (peak 9,221 DN), so the planned f/22 stand-in was dropped. The **ND8 reshoot is optional** (Step 22), worth it only on a sunny day for a higher-contrast set.
-- **Second night scene: `bracket_02_night`**, a demonstration set (one 1/3-stop bracket, no reference stacks) with the largest dynamic range: more than 17 stops, and a bulb that clips even at 1/60 s.
+- **Day set:** `bracket_01_cloudy_day`, rainy day, **f/8**, 1/60–30 s in 1/3-stop steps with four 1 s bookends. On a rainy day the window stays unclipped at f/8, 1/60 s (peak 9,221 DN), so the planned f/22 stand-in was dropped. The **ND8 reshoot is optional** (Step 22), worth it only on a sunny day for a higher-contrast set.
+- **Second night scene:** `bracket_02_night`, a demonstration set (one 1/3-stop bracket, no reference stacks) with the largest dynamic range: more than 17 stops, and a bulb that clips even at 1/60 s.
 - **Every set is described by a config file** (`images/<set>/set.yaml`). Nothing scene-specific is hard-coded, so a new set is a new config plus one command.
-- **Files are renamed `<role>_t<ms>_<shutter>[_k<index>]_<DSC number>`** (for example `ref_t30000ms_30s_k08_DSC_0085.NEF`), with `rename_map.csv` in each folder. The DSC number keeps the shot order.
+- **Files are renamed** `<role>_t<ms>_<shutter>[_k<index>]_<DSC number>` (for example `ref_t30000ms_30s_k08_DSC_0085.NEF`), with `rename_map.csv` in each folder. The DSC number keeps the shot order.
 - **Saturation is per channel, from the histogram pile-up:** R and B 16383 DN, **Gr and Gb 16199 DN**. The metadata white level (16383) is wrong for green, and a single threshold would turn blown highlights magenta.
 - **Defect mask = Project 1 map OR above 32 DN in both 30 s lens-cap darks:** 16,569 sites (0.07%), almost all warm pixels from a warm sensor at the end of a long session.
 - **Light dips are corrected, not reshot.** Eleven eval-session frames are uniformly dimmer (about 6% at 4 s, 4% at 30 s, 2% at 1/4 s). Per-frame gain normalization fixes reference averages and the noise-model fit. The per-frame effective exposure absorbs it in merges.
@@ -101,6 +101,7 @@ e(p) = sqrt( mean[(M − R)²] − mean[σ²_R] ) / mean(R)
 Report it as mean ± std over patches. Because M − R cancels scene texture, patches do not need to be flat, but low-texture patches are still preferred since any residual misalignment turns texture into error.
 
 **Secondary measures:**
+
 - An **SNR-vs-radiance curve**: pixels binned by reference radiance, SNR = mean(R) / corrected RMS(M − R). Overlay the noise-model prediction `1/sqrt(Σ w)` (Step 12).
 - **Dynamic range in stops:** from the radiance where SNR = 1 (and SNR = 10, "usable") up to the brightest radiance unclipped in the shortest frame. Compare with the 14.0 stops of a single frame from Project 1. Where the reference cannot reach the SNR = 1 point, label the value as predicted.
 
@@ -152,7 +153,7 @@ The D5200 subtracts its black offset in camera and clips negatives, so there is 
 ### Saturation level: measure it, don't trust 16383
 
 - Find it empirically per channel: in a frame with a clipped region, take a histogram of the top few percent of values. The pile-up is `S_emp`. Compare it with 16383 and report both.
-- **Measured (Dec 9, `validation/saturation.json`):** R 16383, Gr 16199, Gb 16199, B 16383 DN on the eval set. The two demo sets give Gr/Gb 16209–16214 DN: a 15 DN spread between sessions, which is negligible at `hi` = 0.9·S. Use the pile-up code, not the maximum: a handful of green sites (0.02%) read above 16199.
+- **Measured (Dec 9,** `validation/saturation.json`**):** R 16383, Gr 16199, Gb 16199, B 16383 DN on the eval set. The two demo sets give Gr/Gb 16209–16214 DN: a 15 DN spread between sessions, which is negligible at `hi` = 0.9·S. Use the pile-up code, not the maximum: a handful of green sites (0.02%) read above 16199.
 - Test clipping on **raw values before white balance**. WB gains of 1.58 (R) and 2.96 (B) would otherwise push unclipped red and blue values past any threshold.
 - `hi` is a fraction of `S_emp` (start at 0.90) and is part of the operating point.
 - **Selection bias near thresholds.** If a frame is rejected because its own noisy value crossed `hi` or `lo`, the values that survive are biased: low near the clip, high near the floor. Fix: decide inclusion with the **predicted** value `t_i·Φ̃` from a smoothed first-pass estimate (Step 12), and still hard-reject any site that actually reached saturation. This is cheap and worth a sentence in the report, and it has a unit test (Step 20).
@@ -263,9 +264,12 @@ Captures come first: code can be written later, but a scene can't be photographe
 5. ✅ Step 6 (loading and calibration).
 6. ✅ Step 7 (alignment).
 7. ✅ Steps 8–13 on `bracket_03_night_eval` (linearity and times, noise model, merges, evaluation; operating point frozen).
-8. ⏭ **Time-budget experiment** (Step 4) once it's dark. It needs a much darker room than the eval scene.
-9. ⏭ Steps 14–21 (next: Step 14 on the evaluation set).
-10. Optional: evening set; ND8 day reshoot (Step 22).
+8. ⏭ **Time-budget experiment** (Step 4, Step 17): **skipped** (not shot).
+9. ✅ Steps 14–16, 18–21. Demo `bracket_02_night` prepared; ship Durand; day set omitted.
+10. ⏭ Step 18: prepare `bracket_02_night`, then the day set (alignment, effective times, Step 14), tone maps and Mertens on both, **ship decision**.
+11. ⏭ Step 19: CLI and timing. Step 20: the two remaining tests (synthetic recovery; smoke on `sample/`). Step 21: figures, report, packaging.
+12. ⏭ Step 17 skipped.
+13. Optional: evening set; ND8 day reshoot (Step 22).
 
 ## Step 0: Repo setup (do it now, before shooting)
 
@@ -334,7 +338,7 @@ Notes / anomalies:
 
 ## Step 2: Capture the evaluation scene
 
-> **Shot Dec 9, 14:10–14:39, as `bracket_03_night_eval` (120 frames):** bookend → bracket A (12 whole stops) → bookend → reference stacks 20 × 1/60 s, 20 × 1/4 s, 23 × 4 s, 20 × 30 s → bookend → bracket B (12) → bookend → moving (7 × 2 s) → 2 × 30 s darks. **Four** reference stacks rather than three, because the scene spans more stops than three stacks 4 stops apart can cover. Everything has to come from **one untouched setup**: the reference is compared to the merge pixel by pixel.
+> **Shot Dec 9, 14:10–14:39, as** `bracket_03_night_eval` **(120 frames):** bookend → bracket A (12 whole stops) → bookend → reference stacks 20 × 1/60 s, 20 × 1/4 s, 23 × 4 s, 20 × 30 s → bookend → bracket B (12) → bookend → moving (7 × 2 s) → 2 × 30 s darks. **Four** reference stacks rather than three, because the scene spans more stops than three stacks 4 stops apart can cover. Everything has to come from **one untouched setup**: the reference is compared to the merge pixel by pixel.
 
 **The evaluation scene is the night set**: lamps only, steady light, no filter needed. Choose a composition with real dynamic range: a lamp (shade or bulb) in frame, a lit tabletop, and a dark corner or a dark doorway. The lamps flicker, so keep every frame at 1/60 s or longer (1.7); the 1/60 s reference stack measures how much that matters. Bookends must agree within 0.5% (Step 5). If they don't (a lamp warming up, someone opening a door), find the cause and reshoot the bracket.
 
@@ -354,15 +358,18 @@ Sequence (same composition throughout, nothing touched):
 
 These are window scenes with indoor and outdoor light. If a day set will be reshot (ND8) or paired with an evening set, keeping the same tripod position makes the best side-by-side figures, and the `set.yaml` crop boxes carry over. Mark the leg positions with tape on the floor. For each set: bookend, bracket, bookend.
 
-- **Day (shot, `bracket_01_cloudy_day`):** rainy day, f/8, WB Cloudy, 1/60–30 s in 1/3-stop steps (34 frames + four 1 s bookends). The 1/60 s frame peaks at 9,221 DN, so the window is unclipped. The bookends show the rainy light moving: 1.000, 0.921, 0.824, 0.865 (`validation/bookend_drift.json`, common mask), so down to −17.6% within two minutes. The per-frame effective exposure absorbs that (Step 8). DSC_0025 was deleted (camera touched); 1/8 s was shot twice.
+- **Day (shot,** `bracket_01_cloudy_day`**):** rainy day, f/8, WB Cloudy, 1/60–30 s in 1/3-stop steps (34 frames + four 1 s bookends). The 1/60 s frame peaks at 9,221 DN, so the window is unclipped. The bookends show the rainy light moving: 1.000, 0.921, 0.824, 0.865 (`validation/bookend_drift.json`, common mask), so down to −17.6% within two minutes. The per-frame effective exposure absorbs that (Step 8). DSC_0025 was deleted (camera touched); 1/8 s was shot twice.
 - **Day ND8 reshoot (optional):** only on a sunny day. ND8 on, f/11. See Step 22.
 - **Evening (dusk, today):** no filter, f/8. Light changes during the bracket. That's useful: the drift behaves like scene motion and is the natural demonstration for joint weights (Step 11). Shoot the bracket as quickly as digiCamControl allows, and keep the bookends.
 
-## Step 4: Capture the time-budget experiment (off-label)
+## Step 4: Capture the time-budget experiment (off-label) [ON HOLD]
+
+**On hold (Dec 9)** with Step 17; not shot. Kept as written in case there is time at the end.
 
 **Question:** with a fixed 30 s of total exposure, which gives the cleanest image at each brightness: one long frame, a burst of short frames, or a bracket?
 
 **Scene:** a **dim** room at night, much darker than the evaluation scene. For example, one small lamp turned away or shaded, or light from a doorway, so the frame spans three regimes:
+
 - deep shadows that collect only tens of electrons in 30 s (read noise matters),
 - midtones that are well exposed in 30 s,
 - a bright region (the lamp or a lit wall) that **clips in a 30 s frame** but not in 1 s.
@@ -380,7 +387,7 @@ The same tripod, f/8 and ISO 100 throughout. Choose the room light level with a 
 
 S2b is optional but cheap. Two burst lengths give the read-noise penalty at two frame counts, which makes the prediction's slope testable.
 
-**Reference** (must beat every strategy): 20 × 30 s (the dark and midtone regions) plus 20 × 1 s (the bright region). It's long; start it and leave the room. Then **repeat S1–S3 once more** for a repeatability check. Two lens-cap darks at 30 s complete the session. Capture log as usual, including the lamp type.
+**Reference** (must beat every strategy): 20 × 30 s (the dark and midtone regions) plus 20 × 1 s (the bright region). It's long; start it and leave the room. Then **repeat S1–S3 once more** for a repeatability check. Add a **1 s bookend** before S1 and after each repeat (light-level gains), and set the light so the darkest region reads about 1–3 DN at 30 s (see Step 17). Two lens-cap darks at 30 s complete the session. Capture log as usual, including the lamp type.
 
 If the night evaluation scene already has shadows only a few DN above black at 30 s, the budget set can reuse its composition (just dim the room). Otherwise, recompose somewhere darker.
 
@@ -394,14 +401,15 @@ If the night evaluation scene already has shadows only a few DN above black at 3
 
 ## Step 6: Loading and calibration
 
-0. Write `images/<set>/set.yaml` for every set captured so far (Step 0 format). Every script from here on takes `--set <name>`.
-1. `hdr/io.py`: load each NEF as a float32 RGGB mosaic (`raw_image_visible`, cropped to RGGB alignment as in Project 2), and build a frame table from EXIF: file, nominal t, ISO, f-number, focal length, `black_level_per_channel`, `white_level`, NEF compression. **Assert** ISO = 100, black = 0, constant f-number and focal length within a bracket, and f-number = the `aperture` in `set.yaml`. That last check catches a mislabeled folder.
-2. `hdr/calib.py`:
-   - **Empirical saturation `S_emp` per channel** (1.7). Save it to `validation/saturation.json` with a histogram figure.
+1. Write `images/<set>/set.yaml` for every set captured so far (Step 0 format). Every script from here on takes `--set <name>`.
+2. `hdr/io.py`: load each NEF as a float32 RGGB mosaic (`raw_image_visible`, cropped to RGGB alignment as in Project 2), and build a frame table from EXIF: file, nominal t, ISO, f-number, focal length, `black_level_per_channel`, `white_level`, NEF compression. **Assert** ISO = 100, black = 0, constant f-number and focal length within a bracket, and f-number = the `aperture` in `set.yaml`. That last check catches a mislabeled folder.
+3. `hdr/calib.py`:
+   - **Empirical saturation** `S_emp` **per channel** (1.7). Save it to `validation/saturation.json` with a histogram figure.
    - **Defect mask** = the Project 1 defect map OR hot pixels from the lens-cap darks (above 32 DN, matching Project 1's threshold). Masked sites get weight 0 in every frame and are left at 0 by the merge; `calib.fill_defects` fills them from same-channel neighbours before any demosaic (Step 14). The demosaic does not fill them: MHC treats a 0 as data and makes coloured dots (Step 11).
-3. Lens shading: it's multiplicative and identical in every frame, so it doesn't affect the merge. Apply the Project 1 shading correction once after merging, or leave it out and say so.
+4. Lens shading: it's multiplicative and identical in every frame, so it doesn't affect the merge. Apply the Project 1 shading correction once after merging, or leave it out and say so.
 
 **Done (Dec 9).** As built:
+
 - `io.load_bracket(config, role)`: (N, 4020, 6036) float32 RGGB with the EXIF assertions. `io.load_mosaic(path)`: one frame, black-level assertion only, no ExifTool, for pixel-only steps.
 - `calib.py`: `empirical_saturation` / `saturation_from_frames` (pile-up per channel, most-clipped frame wins), `clip_mask` / `saturation_map` (per-channel thresholds), `defect_mask` (Project 1 OR hot in **every** dark), `defect_summary`.
 - `scripts/run_calib.py` writes `validation/saturation.json` (plus a cross-check on the demo sets) and `validation/defect_mask.npz` / `.json`. `tests/test_calib.py`: 5 passing.
@@ -416,25 +424,28 @@ If the night evaluation scene already has shadows only a few DN above black at 3
 5. Output: a per-frame shift table (`validation/alignment.json`) for the report, and shifts that later steps look up by file name. Reporting it is the evidence that alignment was handled, not assumed.
 
 **Done (Dec 9; reworked the same evening; ✅ complete).** As built:
+
 - **One session target, no chaining.** `align.make_target` averages the Gr radiance of the first six non-dim `ref_4s` frames. `align.measure_frame` measures each frame of every role **directly** against it, so brackets A and B, the reference stacks and the moving bracket share one coordinate frame (the evaluation compares them pixel by pixel). The first version chained adjacent pairs and aligned each role to its own middle frame. Chaining adds the pair errors like a random walk (0.40 px of apparent drift in a 4 s stack that is really still to 0.06 px), and nothing tied the roles together.
 - **Measurement:** scikit-image upsampled phase correlation (1/50 Gr px) in log DN, on up to 8 textured 192 px Gr tiles that are above 50 DN and below 70% of Gr saturation **at that frame's exposure** (`pick_tiles`, chosen once per exposure). Shift = median over tiles; `spread` = largest tile IQR. Trusted when there are at least 3 tiles and spread ≤ 1 px; untrusted frames are not warped. `cv2.phaseCorrelate` was rejected because its 5×5 centroid read a 2 px test shift as 0.8 px.
 - **Blur check:** `flag_blur` compares tile sharpness (gradient energy / level²) with the frame's exposure group (median for 3+ frames, maximum for 2) and flags anything below 0.93. Blur can't be undone by a shift, and the first version read a blurred frame as a 3.67 px shift.
 - `apply_shifts`, `warp_mosaic` (per plane; docstring direction fixed: content moves toward larger coordinates), `load_alignment` / `shifts_for` (recorded shifts by file name, for the merge steps), and `align_bracket` for in-memory stacks.
 - `scripts/run_align.py` writes `validation/alignment.json`, caching per-frame records and the target in `validation/align_cache/` (git-ignored) so a stopped run resumes. `tests/test_align.py`: 8 passing (the 4 originals plus no random walk, blur flagged, dark frame untrusted, recorded-shift lookup).
 - **Results (bracket_03_night_eval):** real motion over the 30-minute session is at most **1.49 px** (bracket A 1.49, B 1.25, 1/4 s stack 1.08, 30 s stack 0.88, 4 s stack 0.22, moving 1.00), so the merge warps. Applying the recorded shift cuts the edge mismatch against the target by **55–63%** on frames that moved; the opposite sign does not help. **25 frames are unmeasurable** and stay unwarped: every 1/60 s and 1/30 s frame (no 192 px tile reaches 50 DN in this dim scene) and the blurred A 1/4 s. Their weight sits in the lamp region; if lamp edges show a seam after merging, measure those frames on smaller tiles around the lamp.
-- **Blurred, now listed as `blurred:` in `set.yaml` and excluded from merges, reference averages and the noise fit:** bracketA 1/4 s DSC_0006 (0.89, mirror slap or shutter shock in the 1/15–1/2 s danger zone), ref 4 s k23 DSC_0077 (0.74, an extra frame fired after a pause), ref 1/4 s k13 DSC_0047 (0.92), bookends 1 and 3 DSC_0001 and DSC_0098 (0.91, 0.78; shot after pauses between phases, but still fine for gain). Bracket A keeps a 2-stop gap at 1/4 s.
+- **Blurred, now listed as** `blurred:` **in** `set.yaml` **and excluded from merges, reference averages and the noise fit:** bracketA 1/4 s DSC_0006 (0.89, mirror slap or shutter shock in the 1/15–1/2 s danger zone), ref 4 s k23 DSC_0077 (0.74, an extra frame fired after a pause), ref 1/4 s k13 DSC_0047 (0.92), bookends 1 and 3 DSC_0001 and DSC_0098 (0.91, 0.78; shot after pauses between phases, but still fine for gain). Bracket A keeps a 2-stop gap at 1/4 s.
 - **Reproducibility:** re-measured from scratch on a second machine (Windows with ExifTool, fresh cache via `--cache ..\validation\align_cache_fresh`). Every count, flag and maximum shift is identical to the first run (Linux, EXIF read with exifread). Delete any extra cache folder before committing; only `validation/align_cache/` is git-ignored.
 - **Still open:** the residual motion isn't a pure translation (top tiles move about 0.8 px more than bottom ones). If Step 13 errors concentrate at edges, try `cv2.findTransformECC` with an affine model.
 
 ## Step 8: Linearity check and actual shutter times
 
 **Linearity (the guidelines' required check):**
+
 1. Choose at least 8 patches across the radiance range (shadow to highlight), per color plane.
 2. For every frame, record the patch mean where 20 DN < mean < 0.7·S_emp.
 3. Plot mean vs. t (linear axes, one line per patch) with two fits: through the origin, and with a free intercept. Report each intercept ± its standard error. Consistent with 0 means the black level is correct.
 4. Plot the **fractional residual** vs. t for all patches overlaid. A shared pattern means shutter-time error; a pattern by signal level means sensor nonlinearity (1.7).
 
 **Linearity done (Dec 9; fits reworked the same evening).** Shutter times are not estimated yet. As built:
+
 - `exposure.choose_patches` / `linearity_patches`: eight 128 px boxes per plane, evenly spaced in log radiance, kept only when the best-exposed frame has std/mean ≤ 0.25. A lamp-edge tile fails that cut; its mean does not track time (short frames read several times the linear extrapolation) and it was pulling intercepts to +1000 DN.
 - `scripts/run_linearity.py` on `bracket_A`, blurred 1/4 s frame dropped, recorded alignment shifts applied. Writes `validation/linearity.json`, `linearity_mean.png`, `linearity_residual.png`. `tests/test_linearity.py`: 5 passing.
 - **Weighted fits.** Both the origin fit and the free-intercept fit are weighted by the inverse noise variance `1/(K·mean + σ_r²)` (Project 1 constants), with standard errors scaled by the weighted scatter, because timing error, not pixel noise, sets that scatter here. Shot noise grows with the signal, so an unweighted fit lets the brightest, longest frame set the intercept through its lever arm. The first version (unweighted) gave intercepts of −72 to −3 DN; a new test shows a 1% error on the brightest frame moving an unweighted intercept by about 12 DN and the weighted one by about 2.
@@ -443,13 +454,15 @@ If the night evaluation scene already has shadows only a few DN above black at 3
 - **Results (power-of-two check, not the estimate):** reading 1/60, 1/30, 1/15, 15, 30 s as 1/64, 1/32, 1/16, 16, 32 s gives intercepts of **−3.6 to 0 DN, median |b| = 1.2 ± 1.1 DN, 27 of 32 within 2 SE**, so the black level is right to about 1 DN, the size of the read noise. Shared residual 0.011, patch-to-patch 0.008, dark minus bright +0.1%: **no brightness dependence above about 1%**. So **15 and 30 s exposed about 6.7% more than their labels** relative to 1–8 s (16/15, 32/30), and 1/60–1/15 s about 4–6% less. About 1–2% of timing error remains around 1/2–2 s (shared residual −1.3 to −1.9%), which the shutter-time estimate has to absorb. Redo the intercept test with the estimated times once they exist.
 
 **Actual shutter times:**
+
 1. For each adjacent pair (i, i+1), use all sites that are between about 200 DN and 0.7·S_emp in **both** frames and outside the defect mask. Estimate `r_i = Σ x_{i+1} / Σ x_i`. A ratio of sums is robust and unbiased by noise in the denominator. Do it per channel and check that the channels agree.
 2. Chain the ratios into relative times, anchored at the 1 s frame. Only relative times matter for the merge.
 3. Table: nominal t, estimated t, % difference, and the power-of-two hypothesis. Use the estimated times everywhere after this, **including for the reference stacks** (match each stack to the bracket frame at the same nominal setting, and confirm with the frame ratio that they match).
 
 **Shutter times done (Dec 9; short frames reworked the same evening).** As built:
+
 - `exposure.estimate_times` / `estimate_times_report` / `frame_ratio`: adjacent-pair ratio of sums, channel ratios **weighted by site count** (an equal mean let a few hundred blue lamp pixels pull the 1/8→1/2 jump by 9%). Anchored at 1 s. Used for frames of **0.1 s and longer**.
-- **Frames shorter than 0.1 s: `exposure.short_times_from_patches`.** In this dim scene the only sites that overlap at 1/60 and 1/30 s are a few hundred **lamp-edge** pixels (zero smooth sites), and a sub-pixel shift moves those ratios by 2–2.5% (1/30→1/15 gave 2.023 with the alignment shifts applied and 1.975 without). Those frames can't be aligned either, so lamp-edge ratios give registration, not shutter time. The short times come instead from the eight even linearity patches per plane: each patch's slope is fitted on the frames of 0.1 s and longer (with their ratio-of-sums times), and a short frame's time is Σ mean / Σ slope over the patches in range. Flagged **low confidence** (1/60 s rests on two patches).
+- **Frames shorter than 0.1 s:** `exposure.short_times_from_patches`**.** In this dim scene the only sites that overlap at 1/60 and 1/30 s are a few hundred **lamp-edge** pixels (zero smooth sites), and a sub-pixel shift moves those ratios by 2–2.5% (1/30→1/15 gave 2.023 with the alignment shifts applied and 1.975 without). Those frames can't be aligned either, so lamp-edge ratios give registration, not shutter time. The short times come instead from the eight even linearity patches per plane: each patch's slope is fitted on the frames of 0.1 s and longer (with their ratio-of-sums times), and a short frame's time is Σ mean / Σ slope over the patches in range. Flagged **low confidence** (1/60 s rests on two patches).
 - `exposure.stack_jitter`: frame-to-frame relative std of a same-exposure stack (the flicker check).
 - `scripts/run_shutter_times.py`: bracket A (blurred 1/4 s dropped), bracket B with the same method, reference stacks streamed one frame at a time (with jitter), and two linearity re-fits. `merge_times_s` in the JSON holds each bracket's own final times, which the merges use (B has light dips). `tests/test_exposure_time.py`: 5 passing (adds patch-based short times and jitter).
 - **Final table (A; 1/4 s from B):**
@@ -483,12 +496,14 @@ If the night evaluation scene already has shadows only a few DN above black at 3
 | Moving | one frame |
 
 The ratio is the same in every image block and in R, G and B (spread < 0.5%), so it's a global change. Its depth depends on exposure length, which points to dimming episodes lasting several seconds (an LED driver, or another load on the circuit) rather than aperture flicker. Handling:
+
 - **Reference stacks:** scale each frame by `1/gain` (gain = frame mean / stack median over unclipped sites) before averaging, or drop the `dim:` frames. Both leave at least 17 frames per stack.
 - **Noise model (Step 9):** drop frames in a dip of more than 2 % and normalize the other gains before computing temporal variance, or the dips appear as a fake `q·μ²` term (a large dip is not uniform, so one gain does not remove it).
 - **Merges:** nothing extra. The per-frame effective exposure absorbs a uniform gain.
 - **Bookends:** the eval set's bookend 1 is 4.5% low (warm-up or a dip); bookends 2–4 agree within 0.7%.
 
 **Drift and jitter:**
+
 - Bookend drift per set: ratio − 1. **Done:** `bookend_level` / `bookend_ratios` / `bookend_drift` in `exposure.py`; `scripts/fig_bookend_drift.py` writes `validation/bookend_drift.json` and `.png`. All ratios over **one common mask** per set (sites below 0.7·S in every bookend, outside the defect mask): a per-frame mask drops a brighter frame's brightest sites and keeps them in a dimmer one, which had pulled the day ratios toward 1 (−16% instead of −17.6%); `test_common_mask_keeps_a_light_change_exact` covers it. Night eval: 0.955, 1.007, 1.002, 0.998 (median ref; bookend 1 −4.5%, warm-up or a dip; bookends 2–4 span 0.83%, over the 0.5% target, which the per-frame effective exposures absorb). Night demo: 0.950, 1.000, 1.004, 1.000. Day: 1.000, 0.921, 0.824, 0.865 (first ref; down to −17.6%).
 - Shutter repeatability and flicker: in each reference stack, the per-frame mean over a large region varies frame to frame. Subtract the tiny expected photon-noise contribution; what's left is shutter jitter plus flicker. Report it for the 1/60 s stack (lamp-lit vs. daylit regions, if the scene has both) and for the longer stacks. Apply the 1% rule from 1.7. **Done:** 0.16–0.35% in all four stacks (`stack_jitter`), well under 1%.
 
@@ -501,7 +516,8 @@ The ratio is the same in every image block and in R, G and B (spread < 0.5%), so
 5. Plot it: measured bins, the Project 1 model line, and the ratio to it with the jitter term removed. Point out the low-end deviation (black floor clipping) and explain it.
 6. **Decision rule:** if K agrees within uncertainty, keep Project 1's values (an independent confirmation, which is a nice line in the report). Otherwise use the new fit and say why.
 
-**Done (`hdr/noise.py`, `scripts/run_noise_model.py`, `validation/noise_model.json` + `.png`):**
+**Done (**`hdr/noise.py`**,** `scripts/run_noise_model.py`**,** `validation/noise_model.json` **+** `.png`**):**
+
 - Stacks streamed (one frame in memory) and left **unwarped** (session warps interpolate and pull K down). Moments cached in `validation/noise_cache/` (git-ignored); `--roles ref_4s --moments-only` builds one stack per call.
 - Gains from `frame_ratio` against the middle frame (the `rename_map` gains were off by up to 1.8 % on the 1/4 s stack). Six 4 s frames and three 30 s frames sit in a 6 % light dip; one global gain does not remove it (the light change is not uniform over the scene), and with them in, the 4 s K reads 0.46. Without them the free-q fit gives q = 1.2e-5, matching the 4 s jitter² of 1.1e-5.
 - **Decision stacks 1/4 s and 4 s** with q fixed at jitter² (0.28 %, 0.33 %): K = 0.4211 ± 0.0042 and 0.4453 ± 0.0037. Over 8 fits (two stacks × full frame, top half, bottom half, 2 % gradient cut) K spans 0.396–0.447. **K = 0.433 ± 0.026** (half-range; statistical ± 0.004), −2.1 % from Project 1: **keep Project 1** (K = 0.4423, σ_r² = 1.01).
@@ -526,7 +542,8 @@ M = Σ_i w_i · (x_i / t_i) / Σ_i w_i
 
 Mark any site with zero total weight and exclude it from all metrics. Usually it's a specular above `hi` even in the shortest frame: fill it from the shortest frame (x/t; a lower bound if that frame is clipped too). A dark site below `lo` even in the longest frame is filled from the longest frame instead. Mark sites at saturation as `clipped` too, including B1's, so Step 13 can report B1 with and without them.
 
-**Done (`hdr/merge.py`, `scripts/run_merge_v1.py`, `tests/test_merge_v1.py`):**
+**Done (**`hdr/merge.py`**,** `scripts/run_merge_v1.py`**,** `tests/test_merge_v1.py`**):**
+
 - `WeightedMerge` adds one frame at a time (two float32 accumulators plus the shortest and longest frames), so memory does not grow with N: the bracket A run peaks at 2.0 GB instead of about 10 GB. `merge_weighted` / `merge_equal` / `merge_hat` / `merge_single` accept a stack or any iterable of frames; `io.bracket_rows` runs the EXIF checks without loading pixels and `io.iter_mosaics` streams them. `MergeResult` carries `radiance`, `weight_sum`, `filled` and `clipped` (≥ 0.999·S). M2 is Step 11; M3 is Step 12.
 - Bracket A: blurred 1/4 s dropped, session shifts applied per frame, times from `merge_times_s.bracket_A`. Middle = 1 s. Provisional operating point `lo=20` DN, `hi_fraction=0.7` → `validation/operating_point.json` (freeze in Step 13).
 - Coverage 99.932 %: exactly the 16,569 defect sites. **41** sites have zero weight, all at the lamp bulb: **26** are clipped even at 1/60 s (lower bounds), 15 are only above `hi`. No dark fills. B1 has **944** clipped sites (1,400 above `hi`), now marked.
@@ -546,7 +563,8 @@ Mark any site with zero total weight and exclude it from all metrics. Usually it
    - **Evening set:** light drift during the bracket produces color fringes on colored highlights under M1, and much smaller ones under M2.
    - **Static evaluation scene:** quantify hue error vs. the reference on a saturated colored highlight (for example a colored lampshade or an orange or red object near clipping), M1 vs. M2.
 
-**Done (`joint_clip_mask`, `hat_weight_joint`, `merge_hat_joint`; `calib.fill_defects`; `scripts/run_merge_v2.py`; `tests/test_joint_false_color.py`):**
+**Done (**`joint_clip_mask`**,** `hat_weight_joint`**,** `merge_hat_joint`**;** `calib.fill_defects`**;** `scripts/run_merge_v2.py`**;** `tests/test_joint_false_color.py`**):**
+
 - Block OR of per-channel `x ≥ hi` over non-defect sites, dilated 3×3 on the block grid, expanded to all four Bayer sites. Low cut stays per site inside the hat.
 - Figures and metrics: defect sites (zero weight, left at 0 by the merge) are filled with the median of their same-channel neighbours before demosaic, and crops are demosaiced with a 16 px margin. Without this every crop had scattered colored dots. Step 14 needs the same fill.
 - False color is counted per pixel: the index max(0, B − max(R,G)) + max(0, min(R,B) − G) on demosaiced camera RGB, relative to the mean of R, G, B; pixels above 20 % count. (A crop mean is dominated by a few pixels: the first version reported "228×" from means of 1.01 and 0.004.)
@@ -572,10 +590,10 @@ Var[M] ≈ 1 / Σ_i w_i                           (predicted noise map, in (DN/s
 
 The intuition, worth one sentence in the report: hat weights treat a short frame and a long frame equally when their raw values are equal, but the long frame collected more photons per unit radiance, so the optimal weights trust it more. That's the source of the gain.
 
-**Done (`smooth_phi`, `optimal_weights(joint="none"|"block"|"dilated")`, `merge_optimal` / `merge_optimal_exif`; `MergeResult.variance`; `scripts/run_merge_v3.py`; `tests/test_optimal_beats_hat.py`, `test_selection_bias.py`):**
+**Done (**`smooth_phi`**,** `optimal_weights(joint="none"|"block"|"dilated")`**,** `merge_optimal` **/** `merge_optimal_exif`**;** `MergeResult.variance`**;** `scripts/run_merge_v3.py`**;** `tests/test_optimal_beats_hat.py`**,** `test_selection_bias.py`**):**
+
 - Two streamed passes on bracket A: M1 + M2 → Φ̃ (3×3 per plane, defects left out) → M3 (per-site cuts), M3j (joint blocks, no dilation), M3e (M3 with EXIF times). Peak 2.9 GB, about 1.5 min.
 - **Joint-clipping decision: per site by default.** Predicted SNR compared site by site (Project 1 model on the measured frames; a uniform-radiance table cannot see joint cuts):
-
   | | M1 | M2 | M3 | M3j | M3 with M2's dilation (first version) |
   |---|---|---|---|---|---|
   | median predicted SNR | 156 | 131 | **160** | 136 | 133 |
@@ -593,7 +611,7 @@ The intuition, worth one sentence in the report: hat weights treat a short frame
 
 Score every method on patches against the reference stacks, tune `lo`/`hi` on bracket A, freeze them, then score bracket B. Methods: B1, B2, B3, M1, M2, M3, M3j, M3e (table in 1.6).
 
-**Done (`hdr/evaluate.py`, `scripts/run_eval.py`, `tests/test_evaluate.py`; `run_merge_v1.py` no longer overwrites a frozen operating point). Rerun after review:** the first version's patches and its bracket B headline (all methods ≈ 3.2 %) did not measure the merges; see "What changed in the review" below.
+**Done (**`hdr/evaluate.py`**,** `scripts/run_eval.py`**,** `tests/test_evaluate.py`**;** `run_merge_v1.py` **no longer overwrites a frozen operating point). Rerun after review:** the first version's patches and its bracket B headline (all methods ≈ 3.2 %) did not measure the merges; see "What changed in the review" below.
 
 1. **References** (warped, cached under `validation/eval_cache/`): blurred and dip frames dropped (6 of the 4 s stack, 3 of the 30 s), the rest divided by their gain, `t_ref` from `reference_match[].estimated_s`. Median relative residual: 1/60 s 1.18 %, 1/4 s 1.06 %, 4 s 0.35 %, 30 s 0.32 %.
 2. **Light level and scene changes between captures** (`change_mask`, from the 1 s frames: each bracket's 1 s anchor and the sharp bookends 2 and 4, against bracket A's 1 s frame):
@@ -601,7 +619,7 @@ Score every method on patches against the reference stacks, tune `lo`/`hi` on br
    - The light *pattern* also drifts: B's 1 s frame differs from A's by a median 0.8 % per 32 px block (p90 3.5 %), while bookend 2 differs by only 0.2 %. The 30 s reference stack matches B better than A, so the pattern changed during the reference stacks. Blocks off by more than 5 % (a real change, such as the one patch the first version used, −13 % in B) are excluded, dilated by one block: 24 % of the frame. The smaller drift is an error floor for B, reported, not masked.
 3. **Patches** (`choose_patches`), chosen **per colour plane**: the first version measured texture and the 10–70 % band on the mixed mosaic, where raw R/G/B under the lamps differ by large factors, so a flat wall scored about 30 % "texture", nothing passed and the fallback took any window. Now texture is the mean `|∇R|/R` per plane pixel (misregistration of δ plane px gives about δ·texture), at most 4 %; ≥ 90 % of the plane's sites in band (the 30 s stack down to 2 % of S for the shadows); windows never touch. Result: **14 plane-patches** in 14 windows, texture 0.9–1.6 %, 6 from the 4 s stack and 8 from the 30 s, **26–996 DN/s**. The 1/60 s and 1/4 s stacks have no flat in-band window (at 1/4 s that needs over about 2000 DN/s; only the lamps are that bright, and they are edges or changed), so highlights are not scored on this scene.
 4. **Cross-check** of adjacent stacks, per plane, low-texture windows: 4 s/30 s median ratio 0.996 (p16–p84 0.992–1.002, n = 664), a **0.40 %** time-scale offset. The 1/60 s↔1/4 s and 1/4 s↔4 s pairs have no window where both are well exposed, so the 1/4 s stack cannot be cross-checked here.
-5. **Tuning on A** (crops, 25 grid points): the surface is flat. For M1/M3 all 25 points are within one standard error of the best (M3's spread 0.012 percentage points). Rule: the near-best point closest to the centre of the near-best set in (log `lo`, `hi`). Frozen: **M3 `lo` = 10 DN, `hi` = 0.85·S** (and the same for M1, M2, M3j, M3e; B3 `lo` = 50). The first version's "prefer the lowest `lo`" rule picked `lo` = 2 from noise-level differences with no shadow patches.
+5. **Tuning on A** (crops, 25 grid points): the surface is flat. For M1/M3 all 25 points are within one standard error of the best (M3's spread 0.012 percentage points). Rule: the near-best point closest to the centre of the near-best set in (log `lo`, `hi`). Frozen: **M3** `lo` **= 10 DN,** `hi` **= 0.85·S** (and the same for M1, M2, M3j, M3e; B3 `lo` = 50). The first version's "prefer the lowest `lo`" rule picked `lo` = 2 from noise-level differences with no shadow patches.
 6. **Bracket B** (frozen point, B's light-level gain divided out; B1 = the 1 s frame on both brackets, so A and B are comparable):
 
 | Method | e(p), bracket B | bias | scatter | e(p), bracket A (tuning) |
@@ -615,9 +633,10 @@ Score every method on patches against the reference stacks, tune `lo`/`hi` on br
 | M3j | 0.75 ± 0.32 % | -0.23 % | 0.63 % | 0.92 % |
 | M3e | 2.99 ± 0.67 % | +2.78 % | 0.78 % | 4.98 % |
 
-   - M3 ≈ M1 on these patches (26–996 DN/s), as Step 12 predicted; joint clipping (M2, M3j) costs a little; M3e is biased +2.8 % (on A +4.9 %; B's dipped 30 s frame partly cancels EXIF's error).
-   - M3's scatter 0.60 % vs a predicted 0.44 % (with the warp factor): the excess is the light-pattern drift and residual misregistration, and the measured SNR curve flattens near 150–200 above about 200 DN/s.
-   - **Unwarped check** on the four flattest windows (no interpolation, f = 1): measured scatter 0.50, 0.41, 0.68, 0.50 % vs predicted 0.46, 0.40, 0.65, 0.48 %: the noise model predicts the merge's noise within 2–7 %. This is the cleanest validation of ambition 1.
+- M3 ≈ M1 on these patches (26–996 DN/s), as Step 12 predicted; joint clipping (M2, M3j) costs a little; M3e is biased +2.8 % (on A +4.9 %; B's dipped 30 s frame partly cancels EXIF's error).
+- M3's scatter 0.60 % vs a predicted 0.44 % (with the warp factor): the excess is the light-pattern drift and residual misregistration, and the measured SNR curve flattens near 150–200 above about 200 DN/s.
+- **Unwarped check** on the four flattest windows (no interpolation, f = 1): measured scatter 0.50, 0.41, 0.68, 0.50 % vs predicted 0.46, 0.40, 0.65, 0.48 %: the noise model predicts the merge's noise within 2–7 %. This is the cleanest validation of ambition 1.
+
 7. **SNR curve** (`eval_snr.png`): B1 measured lies on its prediction; M3 lies between its predictions with and without warp smoothing up to about 200 DN/s, then flattens at the drift floor. Right panel: per-patch bias and scatter.
 8. **Dynamic range, predicted** (noise model, no warp smoothing, `lo` = 0 at the shadow end): B1 (1 s frame) **13.7** stops at SNR = 1, 8.4 at SNR = 10 (Project 1 measured 14.0); M3 **25.0** / **20.2** stops. Not measured: the patches span 26–996 DN/s.
 9. Outputs: `validation/eval.json`, `eval_snr.png`, frozen `operating_point.json`, `results3.json` (+ template), `decision.tex`. Caches in `validation/eval_cache/` (git-ignored): the four warped references, `light_and_change.npz` (rebuilt when the change threshold changes), and the bracket crops (rebuilt when the patch windows change). `test_evaluate` (9) passes.
@@ -628,7 +647,7 @@ Score every method on patches against the reference stacks, tune `lo`/`hi` on br
 
 Input: the frozen-operating-point merge of each set, as a radiance mosaic in DN/s, with its `filled` and `clipped` masks and `Var[M]`. Output: a linear sRGB radiance map, plus what Step 18 needs for predicted-noise maps.
 
-**Done (`hdr/color.py`, `scripts/run_color.py`, `tests/test_color.py`):**
+**Done (**`hdr/color.py`**,** `scripts/run_color.py`**,** `tests/test_color.py`**):**
 
 1. **Merge per role** from `set.yaml` `merge:` + frozen `operating_point.json` (M3: `lo=10`, `hi=0.85`). `bracket_B` → M3 (estimated times); `moving` → M3j (nominal 2 s, dim frame dropped). Two streamed passes (M2 → Φ̃ → optimal).
 2. **Fill defects** with `calib.fill_defects` before demosaic.
@@ -640,62 +659,202 @@ Input: the frozen-operating-point merge of each set, as a radiance mosaic in DN/
 8. **Outputs** under `outputs/bracket_03_night_eval/{bracket_B,moving}/`: `radiance.npy`, `radiance.hdr` (BGR), `mosaic_maps.npz` (variance, filled, clipped, hard mask), `color.json`, gamma previews ×1 / ×1/64 / ×64. WB checks also in `validation/wb_check/` (git-ignored).
 9. **Checks:** WB patch neutral after WB and after the CCM. Crops (`validation/wb_check/check14_crops.png`): no dots at defect sites; the LED white at ×1/64 with no rings; the darkest region (the fern under the table, ×64) shows colour fringing on leaf edges (demosaic and alignment), not colour blotches. Previews at ×1, ×1/64, ×64 share one white (a fix in `gamma_preview`); `moving` was rerun with the set's gains and fresh previews. In `moving` (M3j) the object's ghost is faint and neutral, but where its specular highlight clipped in some frames there is a dark speck with a red rim: M3j drops those blocks, the frames left see background, and the demosaic crosses that sharp step. Nothing there is filled or clipped, so it belongs to the documented ghost failure (`validation/wb_check/moving_final.png`). `test_color` (7) passes. Full-resolution PNG previews are slow to write (about 40 MB each). Demo sets still need alignment/times (Step 18) before the same script can run them.
 
-## Step 15: Tone mapping and the ship decision
+## Step 15: Tone mapping and the ship decision — done (ship Durand)
 
-Both operators work on luminance `L` and restore color by ratio (`C_out = C · L_d / L`), followed by gamut clip and sRGB encoding.
+Input: Step 14's linear sRGB radiance (`outputs/<set>/<role>/radiance.npy`, float32, DN/s scale). Both operators are scale-free (they normalise by the image's own statistics), so the DN/s scale needs no conversion. Output: display PNGs; ship decision waits on the demo sets.
 
-- **Global (extended Reinhard):** scale by key `a/L̄_log` with a = 0.18 (L̄_log is the log-average luminance), then `L_d = L(1 + L/L_w²)/(1 + L)`, with `L_w` set at the 99.9th percentile.
-- **Local (Durand–Dorsey):** `B = bilateral(log10 L)` with σ_s ≈ 2% of image width and σ_r ≈ 0.4. Detail `D = log10 L − B`. Compress the base so its range spans about log10(50–100) decades, then `L_d = 10^(k·B + D − offset)`. Run the bilateral at reduced resolution (downsample, filter, upsample the base). Full-resolution bilateral on 24 MP is slow and will dominate the timing.
+**Done (**`hdr/tonemap.py`**,** `scripts/run_tonemap.py`**,** `scripts/fig_tonemap.py`**,** `tests/test_tonemap.py`**):**
 
-**Comparison:** the same crops from all sets (window frame edges, the deepest shadows, colored highlights), at 100%. Look for halos at high-contrast edges, shadow detail, flat-looking midtones, robustness across day, evening and night **with the parameters fixed**, and runtime.
+1. **Luminance** floored at 10⁻⁴ × median L; weights 0.2126 / 0.7152 / 0.0722.
+2. **Global (extended Reinhard):** key a = 0.18; `L_w` = 99.9th percentile of `L_s`. Bracket B: 0.1–99.9 percentile span **7.91 stops** (11.6–2800 DN/s); LED core 3.44 × 10⁶ DN/s.
+3. **Local (Durand–Dorsey):** bilateral on log10 L at 1/4 resolution (σ_r = 0.4, σ_s = 2 % of width ≈ 121 px); robust base compression to target contrast **100**, `k` capped at 1. Bracket B base span 1.64 decades → **k = 1.0** (no compression). Weak test, as expected: on B the comparison is effectively "linear exposure vs Reinhard".
+   - **White point (fixed after review):** the first version put display white at the 99.5th-percentile *base*, so every detail above it clipped: 2.35 % of bracket B's pixels had a channel at 254–255, against 0.47 % for Reinhard (the lamp-lit wall in the `leaves` crop was pure white). Now the 99.9th percentile of the final `k·(B − B_p99.5) + D` maps to white, like Reinhard's `L_w`, and the LED and bulb still saturate. Rerun: **0.27 %** of pixels have a channel at 254+ (a single channel can saturate before luminance reaches white), against 0.47 % for Reinhard; the wall in `leaves` keeps its texture. White moved up 0.34 decades, so with k = 1 the local image is a linear exposure set by its brightest 0.1 % and is darker in the midtones than Reinhard (median 86 vs 116). Test: `test_durand_white_point_clips_about_one_per_mille`.
+4. **Colour restore** with saturation **s = 0.7** (fixed).
+5. **Gamut + sRGB encode** (`srgb_encode`): scale by max channel if any > 1, then OETF. PNGs: `outputs/.../tonemap_{global,local}.png`.
+6. **Crops** in `bracket_03_night_eval/set.yaml`: `led`, `sign`, `fern`, `leaves`, `ghost` (Step 11 moving box). Figure: `validation/tonemap_bracket_03_night_eval_bracket_B_crops.png` (and moving). Demo-set crop boxes still null until Step 18.
+7. **Timing** (24 MP, 3 runs after warm-up, Ryzen 9 5900XT): Reinhard **5.34 ± 0.08 s**, Durand **6.58 ± 0.07 s** (after the white-point fix). Params: `validation/tonemap_params.json`. Reinhard's time is mostly float64 numpy overhead (two percentiles and the colour power on 72 M values), not the operator; float32 and `np.partition` would cut it if Step 19's timing needs it. The bilateral (91 px window at 1/4 resolution) checked separately: it smooths texture and keeps a 2-decade edge.
+8. **Ship decision (Step 18):** **Durand (local).** On `bracket_02_night` (realigned), k = 0.66 (base span 3.02 decades). At 100 %: Durand keeps the aquarium and the lamp-lit wall (`lamp_edge`) that Reinhard blows out, and shows no halo on `plant_edge` (dark leaves against the bright wall) or `aquarium`. Pixels with a channel at 254+: Durand 0.53 %, Reinhard 8.6 %, Mertens 1.8 %. **Cost:** Durand is the darkest of the three (luma median 31 vs Reinhard 86, Mertens 56; p1–p99 spread 148 vs 215 / 218), because white sits at the output's 99.9th percentile and the base is compressed only to contrast 100. CLI default `--tonemap local`; Reinhard stays in the comparison figure. Day set omitted.
+9. **Tests:** `test_tonemap` passes. Outputs and crop figures were rerun after the white-point fix.
 
-**Ship decision:** write one paragraph naming the operator and why. It's likely the local operator for detail, unless its halos are worse than the global operator's flatness, so let the crops decide. A halo crop from the local operator is a natural failure crop.
+## Step 16: Mertens comparison (display space) — done
 
-## Step 16: Mertens comparison (display space)
+Input: the frames of `bracket_03_night_eval` / `bracket_B` (all 12, none blurred) with their Step 7 shifts, the set's white-balance gains (`outputs/<set>/wb_gains.json`) and the Step 15 crops. Output: `outputs/<set>/<role>/mertens.png`, `mertens.json`, and a crop figure next to both Step 15 operators. Mertens is **not scored** on the radiance metric: it never produces radiance, so there is nothing for e(p) to compare against R.
 
-1. Render each bracket frame through the Project 2 display pipeline (same WB, CCM and gamma as Step 14) and run `cv2.createMergeMertens()` with default parameters.
-2. Show Mertens next to your shipped tone map on the Step 15 crops. Say plainly that Mertens isn't scored on the radiance metric because it doesn't produce radiance, and describe what it does better and worse (it usually has fewer halos but flatter global contrast, and you can't re-tone-map it).
+**Done (`hdr/mertens.py`, `scripts/run_mertens.py`, `scripts/fig_mertens.py`, `tests/test_mertens.py`):**
 
-## Step 17: Time-budget analysis and photon map (off-label)
+1. **Per-frame display render** (`render_display_frame`): warp (Step 7 shifts) → fill defects → this frame's clipped mask at `S_emp` (into the hard demosaic mask only) → /`S_emp` (no /t) → hybrid demosaic → set WB gains → neutralize the **merge's** `clipped` mask (`mosaic_maps.npz`, 18 sites, same for every frame) → **clamp at 1** → row-normalised CCM → `srgb_encode` → uint8.
+2. **Two fixes from the review**, both about how a frame's clipped sites are shown:
+   - *Contour rings.* The first version neutralized each frame's own clipped sites (dilated, R=G=B=max). Each frame clips at a different level, so every frame carried a hard-edged white blob in a different place, and Mertens' contrast weight blended those edges into nested purple/white rings around the LEDs. Fix: neutralize only the merge's `clipped` mask.
+   - *Lavender walls.* With no per-frame handling, a site clipped in this frame reads (1, 1, 1) and after the gains (1.34, 1, 3.22); `srgb_encode` scales that to a lavender that has only one channel at 1, so Mertens' well-exposedness weight does not suppress it, and the lamp-lit wall in `leaves` came out lavender. Fix: clamp each white-balanced channel at 1 (this frame's white), as a camera rendering does. The clamp is continuous in radiance, so it draws no rings; a neutral surface clips to white and gets low weight.
+   - Crop checks: `validation/wb_check/check16_led_neutralize.png`, `check16_clamp.png` (git-ignored).
+3. **Fuse** with `cv2.createMergeMertens()` defaults; clip to [0, 1]; write PNG (no second gamma).
+4. **Figures:** `validation/mertens_bracket_03_night_eval_bracket_B_crops.png` (Reinhard / Durand / Mertens × 5 crops) and `..._full.png` (1/6).
+5. **Stats** (`mertens.json`, not a score), after the final fix: pixels with a channel at 254+ — Mertens **0.018 %**, Reinhard 0.47 %, Durand 0.27 %; luma median 112 / 122 / 91; p1–p99 spread **157** / 171 / 162 (Mertens flattest: p99 177 vs 206 for Reinhard, so highlights are compressed hardest). Render 168 s (12 frames, mostly the hybrid demosaic), fuse 34 s. The rerun crops show no rings round the LEDs and a neutral, textured wall in `leaves`; the LED cores are white as in the radiance renders. Sign and ghost come out brighter and more saturated than Reinhard (the saturation weight); fern detail matches Reinhard.
+6. **Report:** display-space only, not scored. Better: needs no times, noise model or tone-map parameters; highlights compressed into range with almost nothing clipped. Worse: no radiance (cannot be re-tone-mapped, scored, or used for noise maps); colour comes from 8-bit, per-frame clipped renders, and per-frame clip handling is a design choice that visibly changes the result (rings, lavender); flattest global contrast of the three. Rerun on `bracket_02_night` in Step 18.
+7. **Tests:** `test_mertens` (5) passes: display range; a `neutral_mask` site renders white; a frame-clipped site renders white with the clamp and coloured without; the clamp is continuous on a neutral ramp; Mertens of identical frames returns the frame.
 
-All of this goes in `hdr/budget.py`, run with `--set budget`. Work in **photoelectrons**: the radiance in e⁻/s is `Φ = M / K`, with M in DN/s from the merge and K = 0.4423 DN/e⁻.
+## Step 17: Time-budget analysis and photon map (off-label) [SKIPPED]
 
-**1. Prediction (write it before looking at the measurements).** For any strategy with frame times `t_j`, the frames that don't clip at radiance Φ are `U(Φ) = { j : K·Φ·t_j < hi }`. The inverse-variance combination of those frames gives
+**ON HOLD (Dec 9).** Skipped for time; do it only if time is left after Step 21. Until then:
+- Nothing downstream depends on it. Steps 18–21 below are written without it; `test_budget_prediction` stays skipped with its reason.
+- The report states that ambition 4 was planned and not carried out (Step 21: decisions-and-verification statement), and the black-floor bias is described from the model only.
+- If time appears, do the **prediction half first**: it needs no capture and gives the report a prediction table and a tested model even without the shoot.
 
-```
-SNR_pred(Φ)² = Σ_{j ∈ U(Φ)}  (Φ t_j)² / (Φ t_j + σ_r²)          σ_r = 2.27 e⁻
-```
+**Status: the budget set is not shot yet** (`images/budget/set.yaml` holds placeholders). Do this step in two halves: the prediction and its tests now, the measurement after the shoot (Step 4, with the additions below). All of this goes in `hdr/budget.py` (stubs exist: `snr_predicted`, `floor_clip_bias`, `photon_map`) and `scripts/fig_budget.py`, run with `--set budget`.
 
-For a burst of n equal frames this reduces to `Φ T / sqrt(Φ T + n σ_r²)` with T = n·t, so each extra frame costs one more dose of read noise. Predicted regimes:
-- **Deep shadows (Φ·T of order n·σ_r²):** S1 wins, S3 pays for 5 read-outs, S2 for 15, S2b for 30.
-- **Midtones:** all strategies collected the same photons, so all are shot-noise limited and roughly tied.
-- **Highlights that clip at 30 s:** S1 has nothing; S2 survives only below the 2 s clip; S3 survives up to the 1 s frame's clip.
+**Units.** Work in **photoelectrons**, per mosaic site (no demosaic, no white balance):
 
-**The floor-clip twist.** The model above ignores the D5200's black clipping. In the 1 s and 2 s burst frames, the deepest shadows have means near or below σ_r, so every frame is biased upward, and averaging 15 or 30 frames does **not** remove a bias. Add it to the prediction: compute `E[max(0, x)]` for x ~ Poisson(Φt) + N(0, σ_r²) numerically (or reuse Project 1's clipped-Gaussian code), and predict the RMS error as `sqrt(var + bias²)`. The prediction is that the burst does worse in the deepest shadows than read noise alone explains. This is a real D5200 effect, and a sharper test of the model than the basic formula.
+- radiance in e⁻/s is `Φ = M / K`, with M in DN/s and K = 0.4423 DN/e⁻;
+- σ_r = √1.01 DN = **2.27 e⁻** (Project 1);
+- `hi` = 0.85·S, about 31,100 e⁻ on G, and `lo` = 10 DN = 22.6 e⁻ (frozen in `operating_point.json`).
 
-**2. Measurement.** Use the budget reference stacks as R (built as in 1.6, with per-pixel assignment to the 30 s or 1 s stack). For each strategy and each repeat, bin pixels by reference Φ (log-spaced bins) and compute the noise-corrected RMS error and SNR per bin. Use the two repeats for error bars.
+**Times.** Use the **estimated** times from Step 8, not the nominal ones. The same shutter gave: 1 s = 1.000 (anchor), 2 s = 1.996, 4 s = 4.02, 8 s = 8.09, 15 s = 16.26 and 30 s = 32.62 s (`shutter_times.json`, bracket A). So the "30 s" budgets are not equal:
 
-**3. Figure.** Measured SNR vs. Φ (log axes) for S1, S2, S2b and S3, with the predicted curves with and without the floor-clip bias overlaid, and the three regimes shaded. Annotate the measured crossover radiances (where S1 stops beating S3, and where S1 clips).
+| Strategy | Frames | Light collected (s) |
+|---|---|---|
+| S1 | 1 × 30 s | 32.6 |
+| S3 | 15 + 8 + 4 + 2 + 1 s | 31.4 |
+| S2 | 15 × 2 s | 29.9 |
+| S2b | 30 × 1 s | 30.0 |
 
-**4. Verdict paragraph.** Answer the question directly: "For 30 s of light on this camera at ISO 100, a 5-frame bracket costs X dB vs. a single frame in the deepest shadows, ties in midtones, and is the only strategy that keeps the highlights. A burst only makes sense when ___." Also say whether the floor-clip bias was visible and whether the model predicted it.
+A midtone "tie" therefore already has S1 ahead by 0.2–0.4 dB. Check the times on this set with the adjacent-pair ratios of S3's frames (the Step 8 method). If they agree within about 1 %, keep the eval-set table.
 
-**5. Photon-count map (folded in).** From the S3 merge (or the reference):
-- A map of photoelectrons per second per pixel on a log10 color scale, annotated with the darkest region, a midtone and the lamp. Also give it per µm² (pixel area ≈ 3.9² ≈ 15.2 µm²).
-- Overlay the **"fewer than 1 photoelectron per frame" region** for the 1 s burst frames. That region is where the burst is reading out almost pure read noise, which ties the map to the verdict above.
+**1. Prediction (pre-registered).** Compute it, save `validation/budget_prediction.json` and the predicted-curve figure, and **commit them before the shoot**. That's what makes "write it before looking" checkable.
+
+- **Combiners, defined exactly as they will be measured:**
+  - **S1:** x/t.
+  - **S2, S2b:** equal-weight mean of x/t over the burst; a site is clipped (no value) if the burst mean is above `hi`. Testing the mean rather than each frame avoids the own-value selection bias (Step 20, item 5).
+  - **S3:** the shipped M3 at the frozen point. Frames whose prediction `K·Φ·t_j` lies outside [`lo`, `hi`] get weight 0. When every frame is below `lo`, the site falls back to the longest frame (`WeightedMerge.finish`).
+- **Without the floor:** for the frames used, `U(Φ)`, the inverse-variance combination gives
+  ```
+  SNR_pred(Φ)² = Σ_{j ∈ U(Φ)}  (Φ t_j)² / (Φ t_j + σ_r²)
+  ```
+
+  For a burst of n equal frames this reduces to `Φ T / sqrt(Φ T + n σ_r²)`, with T = n·t. Two consequences:
+  - Because of `lo`, **S3 in the deep shadows is the 15 s frame alone** (16.3 s of light, not 31.4 s): below Φ ≈ 1.4 e⁻/s even that frame is below `lo`, and the fallback takes it. The 8 s frame only joins above about 2.8 e⁻/s.
+  - S3's curve has steps: each time a longer frame clips, it loses that frame's light (−3 dB at Φ ≈ 1,900 e⁻/s, where the 16 s frame drops out).
+- **The floor-clip twist.** The D5200 clips at black (black level 0), so a frame reads `max(0, x)` with x ~ K·Poisson(Φt) + N(0, σ_r²) in DN. In the 1 s and 2 s burst frames the deepest shadows have means near or below σ_r. Every frame is then biased upward, and averaging 15 or 30 frames does not remove a bias.
+  - Compute `E[max(0, x)]` and `Var[max(0, x)]` exactly: sum over the Poisson count of the clipped-Gaussian moments, `m·Φ(m/σ) + σ·φ(m/σ)` and the matching second moment (Project 2's `clipped_gaussian` gives the same form).
+  - For a combiner with weights w_j, bias = `Σ w_j (E_j/(K t_j) − Φ)` and variance = `Σ w_j² Var_j/(K t_j)²`.
+  - Predict the RMS error as `sqrt(var + bias²)`, and SNR as `Φ / RMS`.
+
+**Predicted values** (from this model with the numbers above; regenerate them in `budget_prediction.json`):
+
+| Φ (e⁻/s) | S1 | S2 (15 × 2 s) | S2b (30 × 1 s) | S3 |
+|---|---|---|---|---|
+| 0.1 | 1.9 dB | −13.1 (−5.3 without floor) | −19.1 (−8.0) | −2.2 |
+| 0.3 | 8.1 | −2.5 (3.2) | −8.9 (1.0) | 4.1 |
+| 1 | 14.5 | 9.6 (10.9) | 3.7 (9.7) | 10.9 |
+| 3 | 19.7 | 17.0 | 15.5 (16.2) | 18.1 |
+| 10 | 25.1 | 23.8 | 23.0 | 24.3 |
+| 100 | 35.1 | 34.7 | 34.6 | 34.9 |
+| 900 | 44.7 | 44.3 | 44.3 | 44.5 |
+| 2,000 | clips (above 955) | 47.8 | 47.8 | 44.8 |
+| 15,000 | — | 56.5 | 56.5 | 46.5 |
+| 30,000 | — | clips (above 15,600) | 59.5 | 44.8 |
+| 32,000 | — | — | clips (above 31,100) | clips |
+
+What this predicts:
+
+- **Deep shadows:** S1 wins. S3 costs about 4 dB there (half the light, from one frame). The bursts lose 15–20 dB, mostly from the floor bias: without the floor the loss would be 7–10 dB. The floor bias dominates below about 1 e⁻/s for S2 and 2 e⁻/s for S2b, and is negligible for S1 and S3.
+- **Midtones (about 5–900 e⁻/s):** shot-noise limited, all within 0.6 dB; the order follows the light collected.
+- **Highlights:** S1 clips at about 955 e⁻/s. Above that, the **bursts beat S3 by 3–15 dB**, because S3 keeps only its unclipped short frames. S2b reaches exactly as far as S3: both clip in a 1 s frame at about 31,000 e⁻/s.
+
+So the earlier claim that the bracket "is the only strategy that keeps the highlights" is wrong once S2b is shot. The real trade is shadows (S1, then S3) against highlights (S2b). S3 is the only strategy with no unusable regime: within 4 dB of S1 in the shadows and midtones, and unclipped up to the 1 s clip, though 3–15 dB behind S2b there. Phrase the verdict that way and check it against the measurement.
+
+**Tests** (now; Step 20 item 6b):
+
+- A Monte Carlo of each combiner (Poisson + Gaussian in DN, floor clip at 0, `hi`/`lo` applied, S3 through the real `WeightedMerge`) matches `SNR_pred` including the bias, within sampling error, at about 0.1, 1, 10, 1,000 and 20,000 e⁻/s.
+- A burst with mean below σ_r has a bias that does not shrink with n.
+
+**2. Additions to the shoot (Step 4).**
+
+- A **1 s bookend** before S1 and after each repeat, to get light-level gains. Step 13 found 1.4 % of drift between brackets, and the budget set otherwise has no way to separate drift from a combiner's bias.
+- **Choose the light with the test frame** so that the darkest large region reads about 1–3 DN at 30 s (Φ ≈ 0.1–0.2 e⁻/s) and the bright region clips at 30 s but stays below about 0.8·S at 1 s. All three regimes and the floor effect then sit in the frame.
+
+**3. Measurement.**
+
+- **Load and align:** all frames on the mosaic, with defects filled; add the 30 s hot pixels from the two lens-cap darks (`calib.hot_pixels`) to this set's mask. Run Step 7 against the reference's mean and drop blurred frames.
+- **Floor check first:** the mean of the two lens-cap darks (outside defects) should equal `σ_r/√(2π)` = 0.40 DN, and their variance `σ_r²(1/2 − 1/(2π))` = 0.34 DN². This is a direct test of the floor model before any strategy data.
+- **Reference R:** the 20 × 30 s stack where its mean is below 0.85·S, and the 20 × 1 s stack elsewhere (as in 1.6), divided by the estimated times and converted to e⁻/s.
+  - **Debias R's deep shadows:** the 30 s reference shares S1's floor bias, so S1 would look falsely good there. Invert `E[max(0, x)]` per site from its 20-frame mean (σ_r known), and score only bins where the reference mean is above about 0.5 DN, where the inversion is well conditioned.
+  - Record R's own variance (its per-site variance / 20) for the noise correction.
+- **Light level:** one gain per strategy and repeat, from the bookends. Divide it out, and report it.
+- **Bins:** log-spaced bins of reference Φ (about 8 per decade), pooling all colour planes (Φ is per site), with at least 1,000 sites per bin. For each strategy and repeat:
+  - RMS error = `sqrt(mean((x − R)²) − mean(Var_R))`, its bias `mean(x − R)`, and SNR = `mean(R)/RMS`;
+  - error bars from the two repeats (with n = 2, report both values or half their difference, and say so).
+
+**4. Figure** (`validation/budget_snr.png`): measured SNR (dB) against Φ (log axis) for S1, S2, S2b and S3, with the predicted curves with and without the floor bias, and the three regimes shaded. Annotate S1's clip, the S2/S3 crossover above it, and where the floor bias separates the burst curves. Add a second panel: measured bias against predicted bias for the bursts.
+
+**5. Verdict paragraph.** Fill in from the measurement: "For about 30 s of light on this camera at ISO 100, the bracket costs X dB against a single frame in the deepest shadows, ties in the midtones within Y dB, and loses Z dB to a 1 s burst in the highlights while reaching the same clip point. A burst only makes sense when ___ (the highlights matter and the shadows are above about 2 e⁻/s)." Then say:
+
+- whether the floor-clip bias was visible, and whether the model predicted its size;
+- whether the times measured on this set matched the eval set's.
+
+**6. Photon-count map** (from the reference, which has the least noise; S3's merge as a check):
+
+- Map photoelectrons per second per photosite, as 2×2-block means so the Bayer pattern doesn't show, on a log10 colour scale. Annotate the darkest region, a midtone and the lamp. Also give the values per µm²: pixel pitch 23.5 mm / 6000 ≈ 3.9 µm, so about 15 µm².
+- Overlay the **"fewer than 1 photoelectron per frame" region** for the 1 s burst (Φ < 1 e⁻/s), and its outline for the 2 s burst (Φ < 0.5 e⁻/s). That's where the bursts read out almost pure read noise, and where the floor bias is largest, which ties the map to the verdict.
 - Units: say **photoelectrons**, not photons. Photons would need the sensor's quantum efficiency, which you haven't measured. If you want a photon number, state an assumed QE and label it as an assumption.
 - The time scale is relative to the 1 s anchor from Step 8. Say so, because absolute e⁻/s depend on that anchor being right.
 
-## Step 18: Generalization to the day and evening sets
+**Outputs:** `validation/budget_prediction.json` (committed before the shoot), `validation/budget.json`, `budget_snr.png`, `budget_photon_map.png`, and `results3.json` keys added when measured (a template line for each, same order).
 
-Run the frozen pipeline (M3, the shipped tone map, and `validation/operating_point.json`) on each demonstration set with `python -m hdr` / `scripts/reproduce.py --set <name>`. Show the tone-mapped outputs, the `Var[M]` predicted SNR maps, M1 vs. M2 crops for the evening set, and the moving-object bracket from Step 2. There's no reference for these sets; say so and lean on the predicted noise maps. Demo sets: `bracket_01_cloudy_day` (day, with 17% light drift, a good test of the effective-exposure correction) and `bracket_02_night` (more than 17 stops, with a bulb clipped in every frame). Add `day_nd8` and `evening` only if they get shot.
+## Step 18: Generalization to the demo sets (and the ship decision) — done (night); day omitted
 
-## Step 19: Command-line tool and timing
+**Done on `bracket_02_night`:** alignment → `validation/alignment_bracket_02_night.json` (target: the 1 s step `bookend3` alone, `--max-spread 1.5`; all 12 `bracket_full` frames trusted, shifts −1.1 to +4.1 px; see the review below); times → `validation/shutter_times_bracket_02_night.json` (15/30 s long as on eval: 16.24 / 32.77 s; shorts from the eval-set table); colour (WB R 1.136 / B 3.700); crops in `set.yaml`; tone maps (12.53 stops p0.1–p99.9, Durand k = 0.66); Mertens; `validation/demo_bracket_02_night.png`. **Ship Durand** (see Step 15; rechecked after the realignment). `bracket_01_cloudy_day` omitted for time. Evening and ND8 not shot.
 
-1. `python -m hdr <bracket_folder> --out <dir> [--weights optimal|hat|equal] [--joint/--no-joint] [--times estimated|exif] [--tonemap local|global] [--lo 10 --hi 0.9]`
-   It writes `radiance.hdr`, `radiance.npy`, `variance.npy`, `tonemapped.png` and `run.json` (frame table, estimated times, shifts, thresholds, per-stage times).
-2. Timing (`scripts/measure_latency.py`, adapted from Project 2): 10 runs, discard the first, report mean ± std of end-to-end time and per stage. Stages: NEF decode, align, time estimation, merge, demosaic + color, tone map, write. Use the full-resolution bracket (state N frames and 6036×4020 mosaic) and also a 1024² crop for comparison with Project 2. Hardware: AMD Ryzen 9 5900XT, CPU only. **Name the slowest stage**; NEF decode or the bilateral are the likely candidates.
+**Review (Dec 10): the first alignment was wrong.** The review found red/blue/yellow outlines on the plant leaves against the lamp-lit wall (`validation/wb_check/check18_fringe.png`) and traced a misalignment, below. The misalignment was real and is fixed, but it was **not** the cause of the outlines (see *After the rerun*).
+- Cause: the camera moved during this session. Bookends 2 and 4 sit about 4.7 px (x) from bookend 3, and the bracket frames sit at 0–4 px. The target was the mean of the four bookends, a double image, so five short frames came out untrusted (left unwarped) and the trusted shifts were biased.
+- Fix: `run_align.py --target-files` takes one sharp target, the 1 s step of `bracket_full` (`bookend3`, DSC_0021). Measured against it, all six short frames are trusted (−1.1 to +3.6 px); 2 s and 15 s are 0.7 and 4.1 px; 4, 8 and 30 s are 2.4–3.2 px with tile spreads 1.1–1.4 px, so `--max-spread 1.5` (recorded in the JSON) warps them instead of leaving them ~3 px off. An independent whole-frame phase correlation gave the same offsets.
+- New crop `plant_edge` (dark leaves against the bright wall): the halo and registration test `lamp_edge` was not (it is wall with a soft shadow).
+- **After the rerun:** every `bracket_full` frame is trusted; bookend 1 (warm-up, not merged) is 6.6 px off and bookend 4 untrusted. Residual local misregistration against the 1 s frame, measured on the warped frames in three regions (plant, aquarium, centre), is at most 1.1 px (the long frames drift by about 1 px). Times barely moved (2 s 1.989 → 2.009, 30 s 32.41 → 32.77 s), k 0.662 → 0.661.
+- **The outlines remain** (`validation/failure_edge_fringe.png`: Reinhard, Durand, Mertens). They are already in the linear radiance as thin orange/blue edges where a dark leaf meets a wall about 100× brighter (demosaic across an extreme edge, plus up to about 1 px of lateral colour); a linear render of the same crop with MHC, bilinear or the hybrid all show them at a similar level (`validation/wb_check/check18_demosaic_fringe.png`). Reinhard pushes the wall to near white, which makes them vivid; Durand keeps the wall grey and shows them faintly; Mertens least. They go in the report as a fabrication item (colour invented at extreme edges), not as a registration failure.
+- Rerun chain: `run_align.py --set bracket_02_night --roles bookend bracket_full --target-role bookend --target-files bookend3_t01000ms_1s_DSC_0021.NEF --max-spread 1.5 --out validation/alignment_bracket_02_night.json`, then `run_shutter_times.py` (`--check-role none --ref-roles none`), `run_color.py`, `run_tonemap.py`, `fig_tonemap.py`, `run_mertens.py`, `fig_mertens.py`, `fig_demo_sets.py`, each with this set's `--alignment` / `--times` files.
 
-## Step 20: Tests (`tests/`)
+**Order (as planned):** `bracket_02_night` first (lamps, steady light, a bulb clipped in every frame: the set that decides the tone map), then `bracket_01_cloudy_day` (daylight preset, 17.6 % light drift). If time runs short, the night set alone is enough for the ship decision; the day set then becomes one figure or a stated omission. Evening and ND8 are not shot: drop them from the report.
+
+**Don't overwrite the evaluation set's files.** `validation/alignment.json` and `validation/shutter_times.json` hold `bracket_03_night_eval`, and every later script reads them by default. Write the demo sets to their own files and pass them explicitly:
+- `validation/alignment_<set>.json`, `validation/shutter_times_<set>.json`;
+- `run_color.py`, `run_mertens.py`: `--alignment validation/alignment_<set>.json` (and `run_color.py --times validation/shutter_times_<set>.json`).
+
+**1. Alignment** (Step 7; `run_align.py --set <set> --roles bookend bracket_full --target-role bookend --target-n 4 --out validation/alignment_<set>.json`):
+- Target: the mean of the 1 s bookends. In the day set the bookends differ in level by up to 17.6 %; alignment only needs structure, but check that the tiles come from regions that are well exposed at 1 s.
+- In `bracket_02_night` drop `warmup` (it is not in `bracket_full`); bookend 3 is the 1 s step of `bracket_full`.
+- Add blurred frames to the set's `blurred:` list, and check the shifts are as small as on the eval set (tripod).
+
+**2. Effective times** (Step 8; `run_shutter_times.py`):
+- The script is written for the eval set (`--check-role bracket_B`, four reference stacks). Make both optional: with `--check-role ""` and no `--ref-roles` it skips the B-vs-A check and the reference match and writes only `merge_times_s[<role>]`, the pair table and the method. Run with `--role bracket_full --out validation/shutter_times_<set>.json --alignment validation/alignment_<set>.json`.
+- Night set: expect the eval set's pattern (15 and 30 s about 6.7 % long; below 0.1 s registration-limited, so take those from even patches as in Step 8, or fall back to the eval set's estimated times for the four shortest frames and say so).
+- Day set: the ratio chain gives **effective exposures** that absorb the light drift. That is the point of this set: compare them with nominal × the bookend drift interpolated in time (`validation/bookend_drift.json`); agreement to a few percent is the check.
+
+**3. Colour** (Step 14): `run_color.py --set <set> --role bracket_full --alignment ... --times ...`. `bracket_02_night`: gains from its `wb_patch` (expect about R 1.13, B 3.72); day set: daylight preset. Check the patch after white balance and after the CCM, as in Step 14, and look at the ×1/64 preview around the bulb (clipped in every frame: filled from the shortest frame, a lower bound, neutralized).
+
+**4. Crops** in each `set.yaml` (`crops:`, 384 px boxes, even coordinates), for the tone-map, Mertens and failure figures:
+- `bracket_02_night`: the bulb (clipped in every frame), a window or lamp edge (halo test), a deep shadow, a mid-tone texture, a saturated colour.
+- Day set: the window (bright side), the window frame against the room (halo test), an indoor shadow.
+
+**5. Tone maps and Mertens:** `run_tonemap.py`, `fig_tonemap.py`, `run_mertens.py` (with `--alignment`), `fig_mertens.py` for `--role bracket_full`. Record per set: the 0.1–99.9 % span in stops, Durand's base span and `k`, clipped fraction, luma median and p1–p99 spread, timing.
+
+**6. Ship decision** (record it in Step 15, the guide's status and `decision.tex`). Decide on `bracket_02_night` (and the day set if done), with the parameters still fixed:
+- If `k` = 1 again (base span under 2 decades), Durand is only a linear exposure: **ship Reinhard** (simpler, faster, brighter midtones).
+- If `k` < 1: ship **Durand** only if, at 100 % on the edge crops, it shows no halo you would call an artefact and keeps visibly more shadow and highlight detail than Reinhard; otherwise ship Reinhard. Name the crop that decided it.
+- Set the CLI default (`--tonemap`) to the shipped operator, and keep the loser in the report's comparison figure. Mertens stays a display-space comparison either way.
+
+**7. Noise maps and the demo figure** (`scripts/fig_demo_sets.py --set <set>`): from `mosaic_maps.npz` (`variance`, `radiance_mosaic`), the predicted SNR map `M/sqrt(Var[M])` on a log scale (G plane is enough) and the predicted SNR at the crops. There is no reference for these sets; say so and lean on these maps. Figure per set: shipped tone map, Mertens, predicted SNR map. The moving-object comparison (M1 false colour vs M3j) stays the eval set's `moving` role (Steps 11, 14).
+
+## Step 19: Command-line tool and timing — done
+
+1. **CLI** (`python -m hdr`): full pipeline from a bracket folder or `sample`; writes `radiance.hdr`, `radiance.npy`, `variance.npy`, `tonemapped.png`, `run.json`. Defaults: `--weights optimal`, `--no-joint`, `--times estimated`, `--tonemap local` (shipped Durand), `--lo/--hi` from `operating_point.json`.
+2. **Latency** (`scripts/measure_latency.py`; Ryzen 9 5900XT, CPU only; first run discarded):
+   - **Full resolution** (`--set bracket_03_night_eval --runs 4`, `validation/latency_full.json`): the CLI's default role is `bracket_A` (first key of `merge:`), **11 frames** (the blurred 1/4 s dropped), 6036×4020 mosaic. End-to-end **37.1 ± 0.1 s** (3 runs). Stages: NEF decode 3.9 s, warp 0.7 s, **merge 13.6 s** (the CLI's 18.2 s "merge" stage includes the decode and warp), demosaic + colour 10.5 s, Durand 6.0 s, write 2.1 s. **Slowest stage: the merge** (two weighted passes over 11 full frames: M2 for Φ̃, then M3), then demosaic + colour.
+   - **Sample** (512×512, 12 frames, no NEF decode; 10 runs, 9 kept, `validation/latency.json`): **1.31 ± 0.08 s**; merge 0.43 s and demosaic + colour 0.42 s are tied.
+   - Context, not pipeline stages: Reinhard 5.3 s, Durand 6.6 s (Step 15); Mertens on 12 frames 168 s render + 34 s fuse (Step 16). Not measured: a 1024² crop.
+   - Earlier `latency.json` had 3 runs and ignored `--set` (always the sample); both fixed in the script.
+
+## Step 20: Tests (`tests/`) — done
+
+**Status (Dec 9, late):** **91 pass, 1 skipped** (`test_budget_prediction`, Step 17 not shot). Synthetic recovery and sample smoke are implemented. **6b stays skipped** with the Step 17 hold reason.
 
 1. **Synthetic recovery:** a known radiance ramp spanning about 20 stops, "exposed" at known times using `add_poisson_gaussian_dn` with K and σ_r, clipped at 0 and S. M3 must recover it within 3× the predicted std everywhere it has weight.
 2. **Optimal beats hat** on the same synthetic bracket (lower RMS error).
@@ -703,13 +862,17 @@ Run the frozen pipeline (M3, the shipped tone map, and `validation/operating_poi
 4. **Exposure-time estimator:** frames generated at 1/64 s but labeled 1/60 s. The estimator returns 1/64 within 0.2%.
 5. **Selection bias:** a pixel with its mean just below `hi`. The mean of included draws is unbiased with the predicted-value test and biased low with the own-value test.
 6. **Tone map sanity:** output is in [0, 1] and monotonic in input luminance for the global operator.
-6b. **Time-budget prediction:** a Monte Carlo simulation of each strategy (Poisson + Gaussian, floor clip at 0) matches `SNR_pred`, including the bias term, within sampling error.
+
+6b. ⏸ (on hold with Step 17) **Time-budget prediction:** a Monte Carlo simulation of each strategy (Poisson + Gaussian, floor clip at 0) matches `SNR_pred`, including the bias term, within sampling error.
 6c. **Config:** loading a `set.yaml` whose `aperture` disagrees with EXIF raises an error.
 7. **Smoke test** on the committed `sample/` crop bracket: the CLI runs end to end.
 
-## Step 21: Report and packaging
+## Step 21: Report and packaging — done (packaging); report body filled from results
+
+**Done:** README headline table; `sample/bracket.npz`; `results3.json` + template keys for ship/demo/latency/Step 17 skip; `decision.tex` (ship Durand, demo night, skip 17, 91 pass / 1 skip, latency); `resume_line.tex`; `report.tex` numbers and omissions; Step 17 one sentence (not shot). Day set omitted. Rebuild `decision.pdf` after TeX edits.
 
 **Figures and tables (in report order):**
+
 1. Pipeline diagram
 2. Capture summary table (sets, frames, light, filter) with a pointer to the logs in the repo
 3. Linearity plot, residual plot, intercepts
@@ -720,25 +883,30 @@ Run the frozen pipeline (M3, the shipped tone map, and `validation/operating_poi
 8. SNR-vs-radiance curve and DR in stops, with the reference residual noise stated
 9. Joint vs. per-channel crops
 10. Tone mapping comparison, ship decision, Mertens comparison
-11. Time-budget figure, verdict and photon-count map
-12. Demo-set results (`bracket_01_cloudy_day`, `bracket_02_night`; ND8 and evening if shot)
+11. ⏸ Time-budget figure, verdict and photon-count map (only if Step 17 is done; otherwise one sentence in the statement)
+12. Demo-set results (`bracket_02_night`, and `bracket_01_cloudy_day` if done): shipped tone map, Mertens, predicted SNR map
 13. Timing table with the slowest stage named
 
-**Three failure crops:** (1) a local tone-map halo at the window frame, (2) the moving-object ghost (M1 false color vs. M2 neutral ghost), (3) a highlight clipped in every frame (the bulb in `bracket_02_night`, clipped even at 1/60 s), shown with its flag mask.
+**Most inputs already exist:** `linearity_*.png`, `bookend_drift.png`, `noise_model.png`, `merge_v2_*.png`, `eval_snr.png`, the tone-map and Mertens crop figures; tables come straight from `shutter_times.json`, `alignment.json`, `eval.json` and `operating_point.json`. The `fig_*.py` stubs for those can stay stubs if the report builds the tables from the JSON; write only what is missing (pipeline diagram, capture table, demo figure).
+
+**Three failure crops:** (1) a local tone-map halo at the window frame (or, if Durand shows none, the Mertens contour rings from Step 16 as the display-space failure), (2) the moving-object ghost (M1 false color vs. M2 neutral ghost), (3) a highlight clipped in every frame (the bulb in `bracket_02_night`, clipped even at 1/60 s), shown with its flag mask.
 
 **Fabrication paragraph** (what the pipeline can invent, and how you checked):
+
 - The merge can average moving objects into ghosts (shown).
 - Per-channel clipping invents colors that were never there (shown and fixed).
 - Local tone mapping invents edge contrast and halos (full-resolution crops).
 - Demosaicing invents color at edges (inherited from Project 2).
 - Lens glare adds light that isn't in the scene next to bright sources. It wasn't measured; say so.
-- Black floor clipping makes the deepest shadows read brighter than they are (quantified in the time-budget experiment).
+- Black floor clipping makes the deepest shadows read brighter than they are. Not measured (Step 17 on hold): state the size from the model (a frame whose mean is near σ_r reads high by a fraction of σ_r) and that the merge's `lo` cut keeps such frames out of M3.
 - Smoothing Φ̃ only sets the weights, never the merged values.
-- Checks: comparison with the reference, full-resolution crops, the time-budget prediction vs. measurement.
+- Exposure fusion depends on how each frame's clipped sites are shown: the first Mertens version drew contour rings and lavender walls (Step 16, fixed).
+- Checks: comparison with the reference, full-resolution crops, the unwarped noise-model check (Step 13).
 
-**Decisions-and-verification statement:** what you decided (list 1.4), what you verified and how (intercepts, time table, noise-model agreement, tests, predicted vs. measured SNR), and what you did not verify.
+**Decisions-and-verification statement:** what you decided (list 1.4), what you verified and how (intercepts, time table, noise-model agreement, tests, predicted vs. measured SNR), and what you did not verify: highlights (no flat in-band patch above about 1000 DN/s), the demo sets (no reference), and **ambition 4 (the time budget), planned and not carried out for time**.
 
 **Packaging:**
+
 - `README.md`: problem, diagram, headline table, how to run on your own bracket, one-command reproduction (`uv run python scripts/reproduce.py --sample`) that regenerates at least one figure from `sample/`.
 - `sample/`: a cropped bracket (for example 512×512 per frame, all frames) as `.npz` with its EXIF table, a few MB, committed.
 - `results3.template.json` → `results3.json`, in the same style as Project 2.
@@ -757,10 +925,12 @@ By now the pipeline is frozen and tested. This is capture plus one command.
 4. **Config:** copy `images/bracket_01_cloudy_day/set.yaml` to `images/day_nd8/set.yaml`, then change `name`, `folder`, `aperture: 11`, `filter: ND8`, and the `frames` lists. Keep the crop boxes if the composition matches; check one crop by eye. Point `wb_patch` at the daylight gray card (below).
 
 **Gray cards.**
+
 - **White balance:** put one card in the scene, lit by daylight near the window, and use it as `wb_patch`. This replaces the Daylight preset for the day set and corrects any ND color cast automatically.
 - **The mixed-light problem, measured:** if you have two cards, put the second one under lamplight deeper in the room. The difference in chromaticity between the two cards in the radiance map (for example the R/G and B/G ratios, or the angle between them) shows that no single white balance is correct for the scene. One number and one sentence for the Step 14 decision.
 - **ND8 check:** before the bracket, shoot the card twice at the same aperture: without the filter at a short time (daylight doesn't flicker, so shorter than 1/60 is fine here) and with the filter 3 stops longer. The ratio of the card's mean per channel, after dividing by the estimated times, gives the filter's actual strength in stops and its per-channel transmission. You learn whether an ND8 is really 3.0 stops and whether it's neutral, and it gives you a measured line for the capture log.
 - **Tonight:** use a sheet of white printer paper as the neutral patch for the night and evening sets. Under lamps that's fine. In daylight, the paper's optical brighteners fluoresce slightly blue, which is another reason to use the card for the day set.
+
 5. **Run:** `uv run python scripts/reproduce.py --set day_nd8`. Shutter-time estimation, alignment, merge, tone map and figures all rerun from the data; the operating point stays frozen. The f-number assertion catches a mislabeled folder.
 6. **The rainy (f/8) vs. sunny ND8 figure** (only if same tripod position): the same crops from both sets, with three numbers: the fraction of clipped sites in the shortest frame, sharpness (for example mean gradient magnitude on the same textured crop), and the median predicted SNR from `Var[M]`. One sentence on what the extra contrast changes.
 7. **Update the report:** add `day_nd8` as a demo set next to `bracket_01_cloudy_day`, and rerun `pytest` and the smoke test.

@@ -96,7 +96,10 @@ def hard_demosaic_mask(
         pmax = maximum_filter(plane, size=5, mode="nearest")
         pmin = minimum_filter(plane, size=5, mode="nearest")
         # Avoid /0: treat non-positive min as hard if max is large.
-        ratio = np.where(pmin > 1e-6, pmax / pmin, np.where(pmax > 1e-6, np.inf, 1.0))
+        ratio = np.ones_like(pmax, dtype=np.float64)
+        positive = pmin > 1e-6
+        ratio[positive] = pmax[positive] / pmin[positive]
+        ratio[~positive & (pmax > 1e-6)] = np.inf
         hard[row::2, col::2] |= ratio > contrast
     if dilate_px > 0:
         hard = binary_dilation(hard, iterations=int(dilate_px))

@@ -1,0 +1,62 @@
+{
+  "hardware": "AMD Ryzen 9 5900XT, CPU only",
+  "target": "sample/bracket.npz (512\u00d7512 \u00d7 N frames, no NEF decode)",
+  "n_frames": 12,
+  "n_runs_total": 10,
+  "n_runs_reported": 9,
+  "end_to_end_ms": [
+    1312.5593999995747,
+    79.49784107702021
+  ],
+  "stages_ms": {
+    "nef_decode_ms": [
+      28.17207777924422,
+      5.849909924786348
+    ],
+    "align_ms": [
+      0.0,
+      0.0
+    ],
+    "time_estimation_ms": [
+      0.0,
+      0.0
+    ],
+    "merge_total_ms": [
+      433.42954444395014,
+      31.501513641160194
+    ],
+    "demosaic_color_ms": [
+      419.50876666912035,
+      18.14455394188509
+    ],
+    "tonemap_ms": [
+      69.63954444735363,
+      9.036001117780085
+    ],
+    "write_ms": [
+      33.52297778150791,
+      3.293681836040757
+    ]
+  },
+  "slowest_stage": "merge_total_ms",
+  "slowest_stage_ms": [
+    433.42954444395014,
+    31.501513641160194
+  ],
+  "full_res_notes": {
+    "image_size_px": [
+      6036,
+      4020
+    ],
+    "tonemap_reinhard_ms": [
+      5337,
+      84
+    ],
+    "tonemap_durand_ms": [
+      6577,
+      69
+    ],
+    "mertens_render_12_frames_ms": 168051,
+    "mertens_fuse_ms": 34008
+  }
+}
