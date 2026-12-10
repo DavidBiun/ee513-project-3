@@ -132,14 +132,19 @@ Each frame is measured directly against one target per set, never chained frame 
 
 On the evaluation session, aligned to the mean of six steady 4\,s frames, the motion was small (at most 1.49\,px), and the shift cut the edge mismatch against the target by 55--63\,\%. The demo sets moved more, about 4.7\,px over the night session and up to 8.2\,px on the day set, and that changed what the target has to be: on the night set the mean of the 1\,s bookends was itself a double image, and five short frames could not be matched to it. Aligned instead to a single 1\,s frame, all 12 frames were trusted and the remaining local misregistration is about 1\,px. A translation is therefore enough for these captures, and the colour outlines left at the strongest edges come from demosaicing, not from alignment (Section~\ref{sec:invent}).
 
-\section{Noise model}
+\section{Noise model: does Project~1's still hold?}
+\label{sec:noise}
 
-Temporal PTC on the 1/4 and 4\,s stacks: free-$K$ fit $0.433\pm0.026$; \textbf{keep Project~1} $K=0.4423$, $\sigma_r^2=1.01$. Figure: \texttt{validation/noise\_model.png}.
+The noise model predicts the variance of a raw value $x$ as $K x + \sigma_r^2$ (shot noise plus read noise; Project~1 measured $K = 0.4423$\,DN/e$^-$ and $\sigma_r^2 = 1.01$\,DN$^2$ on this camera). It sets M3's weights, and every predicted SNR and dynamic-range figure in this report comes from it. The reference stacks test it directly: their frames are repeated measurements of the same scene, so the variance of each site across a stack, binned by its mean, is the noise. Blurred frames and frames dimmed by a dip in the light were dropped, frame-to-frame gain changes divided out, and the frames left unwarped, so the variance is that of single raw values. $K$ was fitted on the 1/4\,s and 4\,s stacks, between about $5\sigma_r$ above the black floor and 0.7\,$S$.
+
+\textbf{Result 1: Project~1's model holds, and is kept.} A fresh fit gives $K = 0.433 \pm 0.026$ (the spread over eight variants: two stacks, top and bottom halves of the frame, two texture cuts), 2\,\% below Project~1's $0.4423 \pm 0.03$. Measured over predicted variance stays between about 0.85 and 1.25 from 13 to 5600\,DN (Fig.~\ref{fig:noise}), and most of that spread is two bands, one per kind of colour plane: the green planes sit 5--8\,\% below the model on median and red and blue 2--9\,\% above ($K$ of 0.41--0.43 against 0.45--0.50), a split that one $K$ averages over. Neither error moves the merge: where shot noise dominates, a site's weights are all proportional to $1/K$ for its colour plane, so $K$ cancels when they are normalised, and only the predicted SNR changes, by about half the error in $K$ (a few percent).
+
+\textbf{Result 2: long exposures differ between frames by more than the model allows.} The 30\,s stack's variance is 1.2 times the prediction at 300\,DN and rises to about 1.9 at $10^4$\,DN; growing with the signal, it acts like an extra 0.8\,\% of the signal that changes from frame to frame (the top of the 4\,s stack shows about 0.4\,\%). Gain changes of whole frames were already divided out, so this varies within the frame. It is the same kind of excess the A$-$B test finds between the two brackets (Section~\ref{sec:snr}), and it makes the noise model a description of one frame's noise, not of everything that differs between captures; the 30\,s stack was therefore left out of the fit.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.92\linewidth]{noise_model.png}
-\caption{Measured variance bins, the Project~1 line, and the new fit.}
+\includegraphics[width=0.8\linewidth]{noise_ratio.png}
+\caption{Variance across the frames of each tripod stack, binned by signal level, divided by Project~1's prediction $K x + \sigma_r^2$. A ratio of 1 means the model is right; the grey band is Project~1's uncertainty in $K$. Green planes (hollow) read below the model and red and blue (filled) above. The 30\,s stack (grey, not used in the fit) rises well above the model at high signal.}
 \label{fig:noise}
 \end{figure}
 
@@ -173,6 +178,7 @@ M3e & M3 with EXIF times & $2.99\pm0.67$\,\% & $+2.29$ $[+1.91,+2.68]$ \\
 \end{figure}
 
 \section{SNR and dynamic range}
+\label{sec:snr}
 
 Predicted DR (SNR\,1): single 13.7 stops, M3 25.0 stops; at SNR\,10, M3 20.2 stops. Project~1 single-frame floor 14.0 stops. The two 30\,s lens-cap darks (end of session, warm sensor) show more noise than the model's read noise: frame-to-frame variance 4.0\,DN$^2$ against 1.01 (a lower bound, since 47\,\% of values clip at 0), fixed pattern 3.3\,DN rms, mean 2.2\,DN. With that noise in the 30\,s frame, the SNR-1 floor rises from 1.25 to 2.23\,DN and the merge's predicted DR drops by 0.84 stops, to about 24.1. Figure: \texttt{validation/eval\_snr.png}.
 
