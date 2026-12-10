@@ -2,7 +2,7 @@
 
 David R. Biun, EE 513. Revised from the Nov 24 proposal. Updated Dec 9 (evening) with the captures as shot and the Step 6 calibration results.
 
-**Status (Dec 9):** captures done for the day set, a night demo set and the night evaluation session; Steps 0 and 6 done (`io.py`, `calib.py`, `scripts/run_calib.py`, tests passing; `validation/saturation.json`, `validation/defect_mask.npz`). Still to shoot: the time-budget experiment (needs dark), evening (optional), ND8 day (optional). Next: Step 7 (alignment).
+**Status (Dec 9):** captures done for the day set, a night demo set and the night evaluation session; Steps 0, 6 and 7 done (`io.py`, `calib.py`, `align.py` reworked to one session target with a blur check; `validation/saturation.json`, `validation/defect_mask.npz`, `validation/alignment.json`). Still to shoot: the time-budget experiment (needs dark), evening (optional), ND8 day (optional). Next: Step 8 (linearity and shutter times).
 
 ---
 
@@ -214,9 +214,9 @@ The `project_3/` folder already has `calibration/ development/ images/ scripts/ 
 project_3/
 ├── README.md                 # problem, diagram, results table, one-command repro
 ├── pyproject.toml / uv.lock  # same uv setup as Project 2
-├── .gitignore                # images/, *.NEF, *.nef, latex_build/, caches
+├── .gitignore                # images/**/*.NEF|nef|JPG|jpg, latex_build/, validation/align_cache/
 ├── calibration/              # d5200_defaults.json, d5200_maps.npz (copied)
-├── images/                   # NEFs (ignored) + capture_log.md, set.yaml, rename_map.csv per set
+├── images/                   # NEF/JPG ignored; capture_log.md, set.yaml, rename_map.csv committed per set
 │   ├── bracket_01_cloudy_day/  # day demo: rainy, f/8, 1/3-stop, 4 bookends (shot)
 │   ├── bracket_02_night/       # night demo: 1/3-stop, >17 stops, no references (shot)
 │   ├── bracket_03_night_eval/  # EVALUATION: brackets A/B, 4 ref stacks, moving, darks (shot)
@@ -229,7 +229,7 @@ project_3/
 │   └── hdr/
 │       ├── io.py             # bracket loading, EXIF table, assertions
 │       ├── calib.py          # empirical saturation, defect + hot-pixel mask
-│       ├── align.py          # per-plane alignment
+│       ├── align.py          # one session target, tiled phase correlation, blur check, per-plane warp
 │       ├── exposure.py       # actual-time estimation, bookend drift, jitter
 │       ├── merge.py          # equal, hat, joint mask, optimal weights, predicted variance
 │       ├── noise.py          # temporal PTC fit from stacks
@@ -259,14 +259,15 @@ Captures come first: code can be written later, but a scene can't be photographe
 3. ✅ Night demo: `bracket_02_night`. Shot as a single bracket before the full session was understood; kept as a demo set.
 4. ✅ Night evaluation session (Step 2): `bracket_03_night_eval`.
 5. ✅ Step 6 (loading and calibration).
-6. ⏭ Steps 7–12 on `bracket_03_night_eval` (alignment, linearity and times, noise model, merges).
-7. ⏭ **Time-budget experiment** (Step 4) once it's dark. It needs a much darker room than the eval scene.
-8. ⏭ Steps 13–21. Freeze the pipeline.
-9. Optional: evening set; ND8 day reshoot (Step 22).
+6. ✅ Step 7 (alignment).
+7. ⏭ Steps 8–12 on `bracket_03_night_eval` (linearity and times, noise model, merges).
+8. ⏭ **Time-budget experiment** (Step 4) once it's dark. It needs a much darker room than the eval scene.
+9. ⏭ Steps 13–21. Freeze the pipeline.
+10. Optional: evening set; ND8 day reshoot (Step 22).
 
 ## Step 0: Repo setup (do it now, before shooting)
 
-1. Write `.gitignore` **before the first commit**: `images/**/*.NEF`, `images/**/*.nef`, `*.npy` outside `sample/`, `latex_build/`, `.venv/`, `__pycache__/`, `.pytest_cache/`.
+1. Write `.gitignore` **before the first commit**: `images/**/*.NEF`, `images/**/*.nef`, `images/**/*.JPG`, `images/**/*.jpg` (not all of `images/`: each set's `set.yaml`, capture log and rename map must be committed, or nobody can rerun the scripts), `*.npy` outside `sample/`, `latex_build/`, `.venv/`, `__pycache__/`, `.pytest_cache/`.
 2. Copy `pyproject.toml` from Project 2 and trim it (no torch or onnx needed): numpy, scipy, rawpy, opencv-contrib-python, scikit-image, PyExifTool, matplotlib, pytest.
 3. Vendor `project_2/src/isp` into `src/isp` and copy the calibration files.
 4. Make the first commit and push to `github.com/DavidBiun/ee513-project-3`. The repo has no commits yet, and the course asks for commit history spread over the project, so commit after every step below.
@@ -406,9 +407,22 @@ If the night evaluation scene already has shadows only a few DN above black at 3
 
 ## Step 7: Alignment
 
-1. Frames in a bracket differ in brightness, so normalize before phase correlation: divide by the nominal t and clip to the range where both frames are well exposed. Align **each frame to its neighbor** (adjacent exposures overlap the most) and chain the shifts to the middle frame.
-2. Work on the Gr plane as Project 2 did, but **warp per color plane** (see the warning in 1.8). If every shift is under 0.1 px, don't warp at all.
-3. Output: a shift table per bracket (dx, dy in mosaic pixels) for the report. On a tethered tripod the expected result is near zero. Reporting it is the evidence that alignment was handled, not assumed.
+1. Build **one target for the whole session**: the mean Gr radiance (DN/s) of a few steady long frames (here, six non-dim 4 s reference frames).
+2. Measure **every frame of every role directly against that target**; never chain adjacent frames. Work in log DN on bright, textured, unclipped Gr tiles chosen for each frame's exposure, take the median shift over tiles, and keep the tile spread as a quality score. Frames with too few usable tiles or too much spread are not warped.
+3. **Check for blur**: compare each frame's tile sharpness with frames of the same exposure. A blurred frame can't be fixed by a shift; list it under `blurred:` in `set.yaml` and leave it out.
+4. **Warp per color plane** (see the warning in 1.8), and only for shifts of 0.1 px or more.
+5. Output: a per-frame shift table (`validation/alignment.json`) for the report, and shifts that later steps look up by file name. Reporting it is the evidence that alignment was handled, not assumed.
+
+**Done (Dec 9; reworked the same evening; ✅ complete).** As built:
+- **One session target, no chaining.** `align.make_target` averages the Gr radiance of the first six non-dim `ref_4s` frames. `align.measure_frame` measures each frame of every role **directly** against it, so brackets A and B, the reference stacks and the moving bracket share one coordinate frame (the evaluation compares them pixel by pixel). The first version chained adjacent pairs and aligned each role to its own middle frame. Chaining adds the pair errors like a random walk (0.40 px of apparent drift in a 4 s stack that is really still to 0.06 px), and nothing tied the roles together.
+- **Measurement:** scikit-image upsampled phase correlation (1/50 Gr px) in log DN, on up to 8 textured 192 px Gr tiles that are above 50 DN and below 70% of Gr saturation **at that frame's exposure** (`pick_tiles`, chosen once per exposure). Shift = median over tiles; `spread` = largest tile IQR. Trusted when there are at least 3 tiles and spread ≤ 1 px; untrusted frames are not warped. `cv2.phaseCorrelate` was rejected because its 5×5 centroid read a 2 px test shift as 0.8 px.
+- **Blur check:** `flag_blur` compares tile sharpness (gradient energy / level²) with the frame's exposure group (median for 3+ frames, maximum for 2) and flags anything below 0.93. Blur can't be undone by a shift, and the first version read a blurred frame as a 3.67 px shift.
+- `apply_shifts`, `warp_mosaic` (per plane; docstring direction fixed: content moves toward larger coordinates), `load_alignment` / `shifts_for` (recorded shifts by file name, for the merge steps), and `align_bracket` for in-memory stacks.
+- `scripts/run_align.py` writes `validation/alignment.json`, caching per-frame records and the target in `validation/align_cache/` (git-ignored) so a stopped run resumes. `tests/test_align.py`: 8 passing (the 4 originals plus no random walk, blur flagged, dark frame untrusted, recorded-shift lookup).
+- **Results (bracket_03_night_eval):** real motion over the 30-minute session is at most **1.49 px** (bracket A 1.49, B 1.25, 1/4 s stack 1.08, 30 s stack 0.88, 4 s stack 0.22, moving 1.00), so the merge warps. Applying the recorded shift cuts the edge mismatch against the target by **55–63%** on frames that moved; the opposite sign does not help. **25 frames are unmeasurable** and stay unwarped: every 1/60 s and 1/30 s frame (no 192 px tile reaches 50 DN in this dim scene) and the blurred A 1/4 s. Their weight sits in the lamp region; if lamp edges show a seam after merging, measure those frames on smaller tiles around the lamp.
+- **Blurred, now listed as `blurred:` in `set.yaml` and excluded from merges, reference averages and the noise fit:** bracketA 1/4 s DSC_0006 (0.89, mirror slap or shutter shock in the 1/15–1/2 s danger zone), ref 4 s k23 DSC_0077 (0.74, an extra frame fired after a pause), ref 1/4 s k13 DSC_0047 (0.92), bookends 1 and 3 DSC_0001 and DSC_0098 (0.91, 0.78; shot after pauses between phases, but still fine for gain). Bracket A keeps a 2-stop gap at 1/4 s.
+- **Reproducibility:** re-measured from scratch on a second machine (Windows with ExifTool, fresh cache via `--cache ..\validation\align_cache_fresh`). Every count, flag and maximum shift is identical to the first run (Linux, EXIF read with exifread). Delete any extra cache folder before committing; only `validation/align_cache/` is git-ignored.
+- **Still open:** the residual motion isn't a pure translation (top tiles move about 0.8 px more than bottom ones). If Step 13 errors concentrate at edges, try `cv2.findTransformECC` with an affine model.
 
 ## Step 8: Linearity check and actual shutter times
 

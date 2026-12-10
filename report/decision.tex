@@ -33,6 +33,7 @@
     \item \textbf{Light dips are corrected, not reshot.} Per-frame gain is normalized before averaging reference stacks and before the noise-model fit. The merge's effective-exposure estimate absorbs it. Rejected a reshoot: the dips are uniform across the frame and colour-neutral.
     \item \textbf{No ghost removal.} The moving-object bracket is a documented failure, with and without joint weights.
     \item \textbf{One \texttt{set.yaml} per set}, files renamed \texttt{<role>\_t<ms>\_<shutter>\_<DSC>} with a \texttt{rename\_map.csv}. Nothing scene-specific is hard-coded.
+    \item \textbf{Align every frame directly to one session target, on Gr, warping per color plane.} The target is the mean radiance of six steady 4\,s reference frames; every frame of every role (brackets A and B, reference stacks, moving bracket) is measured against it, so all share one coordinate frame for the pixel-by-pixel evaluation. Upsampled phase correlation in log DN on up to eight textured 192\,px Gr tiles that are above 50\,DN and below 70\,\% of Gr saturation at that exposure; shift = median over tiles, quality = tile spread. Rejected chaining adjacent frames (pair errors add like a random walk: 0.40\,px of apparent drift in a 4\,s stack that is still to 0.06\,px) and \texttt{cv2.phaseCorrelate} (its 5$\times$5 centroid read a 2\,px test shift as 0.8\,px). Frames with fewer than three usable tiles or a spread above 1\,px are not warped. Below 0.1\,px nothing is warped.
 \end{itemize}
 
 \section{How I checked the results}
@@ -41,6 +42,7 @@
     \item \textbf{Saturation:} levels from bracket~A frames $\geq$8\,s; the same detector on the two demo sets gives Gr/Gb 16209--16214\,DN (a 15\,DN session-to-session spread, about 14\,DN of clip threshold at $0.9\,S$).
     \item \textbf{Defects:} 16\,567 hot in both darks, 6 of Project~1's 8 among them, 16\,569 in the union (0.07\,\%). They are spread evenly across the frame (300--430 per $1/48$ block), repeat between darks (correlation 0.991 at those sites), and sit on a clean background (median 1\,DN, 2--3\,DN edge gradient). Count vs threshold: 5\,609 at 64\,DN, 2\,343 at 128, 54 at 256.
     \item \textbf{Bookends (1\,s):} eval set, bookends 2--4 within 0.6\,\%; day set 1.000, 0.923, 0.825, 0.865 (rainy light); night demo, bookends 2--4 within 0.25\,\%.
+    \item \textbf{Alignment:} real motion over the 30-minute session is at most 1.49\,px (bracket~A 1.49, B 1.25, 1/4\,s stack 1.08, 30\,s stack 0.88, 4\,s stack 0.22, moving 1.00), so frames are warped. Applying the recorded shift cuts the edge mismatch against the target by 55--63\,\% on frames that moved; the opposite sign does not. 25 frames cannot be measured and stay unwarped: every 1/60 and 1/30\,s frame (no tile reaches 50\,DN) and the blurred bracket~A 1/4\,s frame. \texttt{test\_align} (8) passes: a known translation is undone, a one-stop brightness change does not prevent it, a sub-0.1\,px shift is not warped, a plane warp does not mix colors, 20 noisy still frames stay under 0.1\,px, a vertically smeared frame is flagged as blurred, a dark frame is not trusted, recorded shifts are looked up by file.
     \item \textbf{Tests:} \texttt{test\_calib} (5) passes: per-channel levels, unclipped frame raises, most-clipped frame wins, a green site at 16199 caught by its own level but missed at 16383, hot pixel needs every dark. Still to run: synthetic recovery, optimal vs hat, joint false colour, exposure-time estimator, selection bias, tone map, time-budget prediction, sample smoke.
     \item Linearity intercepts: ---
     \item Shutter-time table (nominal vs estimated), flicker jitter: ---
@@ -54,6 +56,7 @@
     \item \textbf{Green saturates below the metadata white level} (16199 vs 16383\,DN). Caught before any merge.
     \item \textbf{Uniform light dips in the eval session:} 11 frames are dimmer, by the same ratio in every image block and in R, G and B (5.8--6.0\,\% spread $<$0.5\,\%). Depth depends on exposure length: about 6\,\% at 4\,s, 4\,\% at 30\,s, 2\,\% at 1/4\,s, consistent with a dimming episode of several seconds (lamp driver or another load on the circuit), not aperture flicker.
     \item \textbf{Warm pixels after a long session:} 16\,567 sites against Project~1's 8. The darks were shot at the end of 30 minutes of long exposures, so the sensor was warm. The median excess is 46\,DN at 30\,s ($\approx$1.5\,DN/s), which matters only in the darkest regions, where 30\,s frames carry the most weight.
+    \item \textbf{Five frames are blurred, not shifted} (sharpness below 0.93 of their exposure group, mostly vertical): bracket~A 1/4\,s (0.89; mirror slap or shutter shock, 1/15--1/2\,s is the danger zone), 4\,s reference k23 (0.74; one of three extra frames fired after a pause), 1/4\,s reference k13 (0.92), and bookends 1 and 3 (0.91, 0.78; shot after pauses between phases). They are listed as \texttt{blurred} in \texttt{set.yaml} and excluded; bookends still serve for gain. The first alignment pass read the blurred 1/4\,s frame as a 3.67\,px shift.
     \item \textbf{Lamp warm-up:} the first bookend is about 5\,\% low in both night sessions.
     \item \textbf{Rainy daylight drift:} up to 17\,\% within two minutes of the day bracket.
     \item Still to extract: a local tone-map halo, the moving-object ghost (false colour vs neutral), and a highlight clipped in every frame (the bulb in \texttt{bracket\_02\_night}, above $10^6$\,DN/s).
@@ -72,7 +75,7 @@
 \section{AI tools used, and what for}
 \begin{itemize}
     \item \textbf{Claude (Anthropic):} construction guide and capture plan; checks of each capture (EXIF consistency, clipping, bookend drift, the light-dip and warm-pixel diagnoses); renaming files and writing \texttt{set.yaml} and capture logs; \texttt{hdr/calib.py}, \texttt{scripts/run\_calib.py}, \texttt{tests/test\_calib.py}, \texttt{io.load\_mosaic}. Checked by the unit tests, by re-deriving the saturation levels from raw histograms, and by the spatial and repeatability checks on the hot pixels.
-    \item ---
+    \item \textbf{Grok, in Cursor:} first version of \texttt{hdr/align.py}, \texttt{tests/test\_align.py}, \texttt{scripts/run\_align.py} (adjacent-pair chaining). \textbf{Claude} found the chaining drift and the blurred frames with a tile-by-tile check against one target, then rewrote the measurement (direct, tiled, scikit-image) and added the blur check, the frame cache and four tests. Checked by the tests and by the before/after edge mismatch on real frames.
 \end{itemize}
 
 \end{document}

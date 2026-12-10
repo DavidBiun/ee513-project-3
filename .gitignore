@@ -21,8 +21,11 @@ latex_build/
 *.bbl
 *.blg
 
-# Captures stay local (NEFs, JPEGs, set.yaml, logs).
-images/
+# Raw captures stay local; set.yaml, capture logs and rename maps are committed.
+images/**/*.NEF
+images/**/*.nef
+images/**/*.JPG
+images/**/*.jpg
 
 # Arrays are regenerable, except the committed sample crop.
 *.npy
@@ -33,3 +36,4 @@ images/
 Thumbs.db
 .vscode/
 .idea/
+validation/align_cache/

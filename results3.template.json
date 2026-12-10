@@ -58,7 +58,16 @@
   "dynamic_range_single_frame_project1_stops": 14.0,
 
   "shutter_table": null,
+  "_comment_alignment": "Step 7. Every frame measured directly against one target (mean Gr radiance of the first 6 non-dim ref_4s frames), no chaining. Upsampled phase correlation in log DN on up to 8 textured 192 px Gr tiles above 50 DN and below 70% of Gr saturation at that exposure; shift = median over tiles, spread = tile IQR. Trusted: >= 3 tiles and spread <= 1 px. Blurred: tile sharpness < 0.93 of its exposure group. Shifts are the warp to apply, mosaic px; maxima over trusted, unblurred frames. Full table: validation/alignment.json.",
   "alignment_max_shift_px": null,
+  "alignment_warped": null,
+  "alignment_max_shift_px_by_role": null,
+  "alignment_target_frames": null,
+  "alignment_untrusted_count": null,
+  "alignment_untrusted_note": null,
+  "alignment_blurred_frames": null,
+  "alignment_edge_error_reduction": null,
+  "alignment_path": "validation/alignment.json",
 
   "latency_image_size_px": [6036, 4020],
   "latency_n_frames": null,

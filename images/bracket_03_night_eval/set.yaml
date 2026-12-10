@@ -1,0 +1,158 @@
+name: bracket_03_night_eval
+role: eval
+folder: images/bracket_03_night_eval
+aperture: 8
+filter: none
+# Files renamed <role>_t<ms>_<nominal>[_k<index>]_<original DSC number>; map in rename_map.csv (gain column = frame level / stack median)
+frames:
+  bookend:
+    - bookend1_t01000ms_1s_DSC_0001.NEF
+    - bookend2_t01000ms_1s_DSC_0014.NEF
+    - bookend3_t01000ms_1s_DSC_0098.NEF
+    - bookend4_t01000ms_1s_DSC_0111.NEF
+  bracket_A:        # tuning bracket, whole stops 1/60 s - 30 s
+    - bracketA_t00017ms_1-60s_DSC_0002.NEF
+    - bracketA_t00033ms_1-30s_DSC_0003.NEF
+    - bracketA_t00067ms_1-15s_DSC_0004.NEF
+    - bracketA_t00125ms_1-8s_DSC_0005.NEF
+    - bracketA_t00250ms_1-4s_DSC_0006.NEF
+    - bracketA_t00500ms_1-2s_DSC_0007.NEF
+    - bracketA_t01000ms_1s_DSC_0008.NEF
+    - bracketA_t02000ms_2s_DSC_0009.NEF
+    - bracketA_t04000ms_4s_DSC_0010.NEF
+    - bracketA_t08000ms_8s_DSC_0011.NEF
+    - bracketA_t15000ms_15s_DSC_0012.NEF
+    - bracketA_t30000ms_30s_DSC_0013.NEF
+  bracket_B:        # test bracket, same stops
+    - bracketB_t00017ms_1-60s_DSC_0099.NEF
+    - bracketB_t00033ms_1-30s_DSC_0100.NEF
+    - bracketB_t00067ms_1-15s_DSC_0101.NEF
+    - bracketB_t00125ms_1-8s_DSC_0102.NEF
+    - bracketB_t00250ms_1-4s_DSC_0103.NEF
+    - bracketB_t00500ms_1-2s_DSC_0104.NEF
+    - bracketB_t01000ms_1s_DSC_0105.NEF
+    - bracketB_t02000ms_2s_DSC_0106.NEF
+    - bracketB_t04000ms_4s_DSC_0107.NEF
+    - bracketB_t08000ms_8s_DSC_0108.NEF
+    - bracketB_t15000ms_15s_DSC_0109.NEF
+    - bracketB_t30000ms_30s_DSC_0110.NEF
+  ref_1_60s:
+    - ref_t00017ms_1-60s_k01_DSC_0015.NEF
+    - ref_t00017ms_1-60s_k02_DSC_0016.NEF
+    - ref_t00017ms_1-60s_k03_DSC_0017.NEF
+    - ref_t00017ms_1-60s_k04_DSC_0018.NEF
+    - ref_t00017ms_1-60s_k05_DSC_0019.NEF
+    - ref_t00017ms_1-60s_k06_DSC_0020.NEF
+    - ref_t00017ms_1-60s_k07_DSC_0021.NEF
+    - ref_t00017ms_1-60s_k08_DSC_0022.NEF
+    - ref_t00017ms_1-60s_k09_DSC_0023.NEF
+    - ref_t00017ms_1-60s_k10_DSC_0024.NEF
+    - ref_t00017ms_1-60s_k11_DSC_0025.NEF
+    - ref_t00017ms_1-60s_k12_DSC_0026.NEF
+    - ref_t00017ms_1-60s_k13_DSC_0027.NEF
+    - ref_t00017ms_1-60s_k14_DSC_0028.NEF
+    - ref_t00017ms_1-60s_k15_DSC_0029.NEF
+    - ref_t00017ms_1-60s_k16_DSC_0030.NEF
+    - ref_t00017ms_1-60s_k17_DSC_0031.NEF
+    - ref_t00017ms_1-60s_k18_DSC_0032.NEF
+    - ref_t00017ms_1-60s_k19_DSC_0033.NEF
+    - ref_t00017ms_1-60s_k20_DSC_0034.NEF
+  ref_1_4s:
+    - ref_t00250ms_1-4s_k01_DSC_0035.NEF
+    - ref_t00250ms_1-4s_k02_DSC_0036.NEF
+    - ref_t00250ms_1-4s_k03_DSC_0037.NEF
+    - ref_t00250ms_1-4s_k04_DSC_0038.NEF
+    - ref_t00250ms_1-4s_k05_DSC_0039.NEF
+    - ref_t00250ms_1-4s_k06_DSC_0040.NEF
+    - ref_t00250ms_1-4s_k07_DSC_0041.NEF
+    - ref_t00250ms_1-4s_k08_DSC_0042.NEF
+    - ref_t00250ms_1-4s_k09_DSC_0043.NEF
+    - ref_t00250ms_1-4s_k10_DSC_0044.NEF
+    - ref_t00250ms_1-4s_k11_DSC_0045.NEF
+    - ref_t00250ms_1-4s_k12_DSC_0046.NEF
+    - ref_t00250ms_1-4s_k13_DSC_0047.NEF
+    - ref_t00250ms_1-4s_k14_DSC_0048.NEF
+    - ref_t00250ms_1-4s_k15_DSC_0049.NEF
+    - ref_t00250ms_1-4s_k16_DSC_0050.NEF
+    - ref_t00250ms_1-4s_k17_DSC_0051.NEF
+    - ref_t00250ms_1-4s_k18_DSC_0052.NEF
+    - ref_t00250ms_1-4s_k19_DSC_0053.NEF
+    - ref_t00250ms_1-4s_k20_DSC_0054.NEF
+  ref_4s:
+    - ref_t04000ms_4s_k01_DSC_0055.NEF
+    - ref_t04000ms_4s_k02_DSC_0056.NEF
+    - ref_t04000ms_4s_k03_DSC_0057.NEF
+    - ref_t04000ms_4s_k04_DSC_0058.NEF
+    - ref_t04000ms_4s_k05_DSC_0059.NEF
+    - ref_t04000ms_4s_k06_DSC_0060.NEF
+    - ref_t04000ms_4s_k07_DSC_0061.NEF
+    - ref_t04000ms_4s_k08_DSC_0062.NEF
+    - ref_t04000ms_4s_k09_DSC_0063.NEF
+    - ref_t04000ms_4s_k10_DSC_0064.NEF
+    - ref_t04000ms_4s_k11_DSC_0065.NEF
+    - ref_t04000ms_4s_k12_DSC_0066.NEF
+    - ref_t04000ms_4s_k13_DSC_0067.NEF
+    - ref_t04000ms_4s_k14_DSC_0068.NEF
+    - ref_t04000ms_4s_k15_DSC_0069.NEF
+    - ref_t04000ms_4s_k16_DSC_0070.NEF
+    - ref_t04000ms_4s_k17_DSC_0071.NEF
+    - ref_t04000ms_4s_k18_DSC_0072.NEF
+    - ref_t04000ms_4s_k19_DSC_0073.NEF
+    - ref_t04000ms_4s_k20_DSC_0074.NEF
+    - ref_t04000ms_4s_k21_DSC_0075.NEF
+    - ref_t04000ms_4s_k22_DSC_0076.NEF
+    - ref_t04000ms_4s_k23_DSC_0077.NEF
+  ref_30s:
+    - ref_t30000ms_30s_k01_DSC_0078.NEF
+    - ref_t30000ms_30s_k02_DSC_0079.NEF
+    - ref_t30000ms_30s_k03_DSC_0080.NEF
+    - ref_t30000ms_30s_k04_DSC_0081.NEF
+    - ref_t30000ms_30s_k05_DSC_0082.NEF
+    - ref_t30000ms_30s_k06_DSC_0083.NEF
+    - ref_t30000ms_30s_k07_DSC_0084.NEF
+    - ref_t30000ms_30s_k08_DSC_0085.NEF
+    - ref_t30000ms_30s_k09_DSC_0086.NEF
+    - ref_t30000ms_30s_k10_DSC_0087.NEF
+    - ref_t30000ms_30s_k11_DSC_0088.NEF
+    - ref_t30000ms_30s_k12_DSC_0089.NEF
+    - ref_t30000ms_30s_k13_DSC_0090.NEF
+    - ref_t30000ms_30s_k14_DSC_0091.NEF
+    - ref_t30000ms_30s_k15_DSC_0092.NEF
+    - ref_t30000ms_30s_k16_DSC_0093.NEF
+    - ref_t30000ms_30s_k17_DSC_0094.NEF
+    - ref_t30000ms_30s_k18_DSC_0095.NEF
+    - ref_t30000ms_30s_k19_DSC_0096.NEF
+    - ref_t30000ms_30s_k20_DSC_0097.NEF
+  moving:           # 7 x 2 s, object moved between/during frames (see capture log)
+    - moving_t02000ms_2s_k01_DSC_0112.NEF
+    - moving_t02000ms_2s_k02_DSC_0113.NEF
+    - moving_t02000ms_2s_k03_DSC_0114.NEF
+    - moving_t02000ms_2s_k04_DSC_0115.NEF
+    - moving_t02000ms_2s_k05_DSC_0116.NEF
+    - moving_t02000ms_2s_k06_DSC_0117.NEF
+    - moving_t02000ms_2s_k07_DSC_0118.NEF
+  dark:             # lens cap, 30 s
+    - dark_t30000ms_30s_k01_DSC_0119.NEF
+    - dark_t30000ms_30s_k02_DSC_0120.NEF
+  dim:              # uniform, color-neutral light dips (gain < 0.97): normalize per-frame gain or drop from reference averages
+    - bookend1_t01000ms_1s_DSC_0001.NEF
+    - ref_t04000ms_4s_k05_DSC_0059.NEF
+    - ref_t04000ms_4s_k07_DSC_0061.NEF
+    - ref_t04000ms_4s_k12_DSC_0066.NEF
+    - ref_t04000ms_4s_k16_DSC_0070.NEF
+    - ref_t04000ms_4s_k19_DSC_0073.NEF
+    - ref_t04000ms_4s_k21_DSC_0075.NEF
+    - ref_t30000ms_30s_k08_DSC_0085.NEF
+    - ref_t30000ms_30s_k10_DSC_0087.NEF
+    - ref_t30000ms_30s_k18_DSC_0095.NEF
+    - moving_t02000ms_2s_k05_DSC_0116.NEF
+  blurred:          # Step 7 blur check (validation/alignment.json): exclude from merges, reference averages and the noise fit; bookends are still fine for gain
+    - bookend1_t01000ms_1s_DSC_0001.NEF   # sharpness 0.91 of its exposure group
+    - bookend3_t01000ms_1s_DSC_0098.NEF   # sharpness 0.78 of its exposure group
+    - bracketA_t00250ms_1-4s_DSC_0006.NEF   # sharpness 0.89 of its exposure group
+    - ref_t00250ms_1-4s_k13_DSC_0047.NEF   # sharpness 0.92 of its exposure group
+    - ref_t04000ms_4s_k23_DSC_0077.NEF   # sharpness 0.74 of its exposure group
+wb_patch: daylight
+crops: null
+patches: null       # fill after choosing evaluation patches (Step 8/13)
+operating_point: validation/operating_point.json

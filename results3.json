@@ -58,7 +58,16 @@
   "dynamic_range_single_frame_project1_stops": 14.0,
 
   "shutter_table": null,
-  "alignment_max_shift_px": null,
+  "_comment_alignment": "Step 7. Every frame measured directly against one target (mean Gr radiance of the first 6 non-dim ref_4s frames), no chaining. Upsampled phase correlation in log DN on up to 8 textured 192 px Gr tiles above 50 DN and below 70% of Gr saturation at that exposure; shift = median over tiles, spread = tile IQR. Trusted: >= 3 tiles and spread <= 1 px. Blurred: tile sharpness < 0.93 of its exposure group. Shifts are the warp to apply, mosaic px; maxima over trusted, unblurred frames. Full table: validation/alignment.json.",
+  "alignment_max_shift_px": 1.49,
+  "alignment_warped": true,
+  "alignment_max_shift_px_by_role": {"bookend": 1.45, "bracket_A": 1.49, "bracket_B": 1.25, "ref_1_60s": null, "ref_1_4s": 1.08, "ref_4s": 0.22, "ref_30s": 0.88, "moving": 1.0},
+  "alignment_target_frames": ["ref_t04000ms_4s_k01_DSC_0055.NEF", "ref_t04000ms_4s_k02_DSC_0056.NEF", "ref_t04000ms_4s_k03_DSC_0057.NEF", "ref_t04000ms_4s_k04_DSC_0058.NEF", "ref_t04000ms_4s_k06_DSC_0060.NEF", "ref_t04000ms_4s_k08_DSC_0062.NEF"],
+  "alignment_untrusted_count": 25,
+  "alignment_untrusted_note": "All 1/60 s and 1/30 s frames (no 192 px tile reaches 50 DN) and the blurred bracket A 1/4 s frame; left unwarped.",
+  "alignment_blurred_frames": ["bookend1_t01000ms_1s_DSC_0001.NEF", "bookend3_t01000ms_1s_DSC_0098.NEF", "bracketA_t00250ms_1-4s_DSC_0006.NEF", "ref_t00250ms_1-4s_k13_DSC_0047.NEF", "ref_t04000ms_4s_k23_DSC_0077.NEF"],
+  "alignment_edge_error_reduction": [0.55, 0.63],
+  "alignment_path": "validation/alignment.json",
 
   "latency_image_size_px": [6036, 4020],
   "latency_n_frames": null,
