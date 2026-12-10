@@ -2,7 +2,7 @@
 
 David R. Biun, EE 513. Revised from the Nov 24 proposal. Updated Dec 9 (evening) with the captures as shot and the Step 6 calibration results.
 
-**Status (Dec 9):** captures done for the day set, a night demo set and the night evaluation session; Steps 0, 6–13 done. Step 13: M3 frozen at lo=10 DN, hi=0.85·S; bracket B e(p) M3 0.69 %, M1 0.70 %, B1 3.8 %, M3e 3.0 % (light-level gain divided out); unwarped, the noise model predicts the merge noise within 2–7 %; predicted DR B1 13.7 / M3 25.0 stops. Evening not shot. Still to shoot: time-budget (needs dark), evening (optional), ND8 day (optional). Next: Step 14 demosaic and color.
+**Status (Dec 9):** captures done for the day set, a night demo set and the night evaluation session; Steps 0, 6–14 done. Step 14: linear sRGB radiance for `bracket_B` (M3) and `moving` (M3j); WB from wall patch R 1.34 / B 3.22; MHC+bilinear hybrid; shading skipped. Evening not shot. Still to shoot: time-budget (needs dark), evening (optional), ND8 day (optional). Next: Step 15 tone mapping.
 
 ---
 
@@ -49,7 +49,7 @@ Ambition items carried by this story:
 ## 1.4 Decisions already made (override any of them)
 
 - **ISO 100 for every frame.** That is the ISO of the Project 1 calibration.
-- **Merge on the raw CFA mosaic, then demosaic once** with Project 2's Malvar–He–Cutler. This keeps the merge and the metric independent of demosaicing.
+- **Merge on the raw CFA mosaic, then demosaic once** with Project 2's Malvar–He–Cutler. This keeps the merge and the metric independent of demosaicing. Near extreme contrast (the bulb) MHC rings, so bilinear is used there (Step 14).
 - **Global tone map:** extended Reinhard on luminance. **Local tone map:** Durand–Dorsey bilateral base/detail on log luminance.
 - **Mertens:** OpenCV defaults, compared only in display space. The proposal's "tuned weights" claim is dropped.
 - **Evaluation scene: `bracket_03_night_eval`.** Lamplight behind blackout curtains is the steadiest light available and needs no filter. One untouched setup holds brackets A and B, the reference stacks, the moving-object bracket and the darks. All headline numbers come from it.
@@ -235,6 +235,7 @@ project_3/
 │       ├── merge.py          # equal, hat, joint mask, optimal weights, predicted variance
 │       ├── noise.py          # temporal PTC fit from stacks
 │       ├── evaluate.py       # reference, patches, e(p), SNR curve, DR
+│       ├── color.py          # Step 14: defect fill, demosaic (MHC + bilinear near extreme contrast), WB, highlight neutralize, CCM, save
 │       ├── tonemap.py        # Reinhard, Durand–Dorsey, sRGB encode
 │       ├── config.py         # load/validate images/<set>/set.yaml
 │       ├── budget.py         # off-label: time-budget strategies, predictions, photon map
@@ -261,9 +262,9 @@ Captures come first: code can be written later, but a scene can't be photographe
 4. ✅ Night evaluation session (Step 2): `bracket_03_night_eval`.
 5. ✅ Step 6 (loading and calibration).
 6. ✅ Step 7 (alignment).
-7. ⏭ Steps 8–12 on `bracket_03_night_eval` (linearity and times, noise model, merges).
+7. ✅ Steps 8–13 on `bracket_03_night_eval` (linearity and times, noise model, merges, evaluation; operating point frozen).
 8. ⏭ **Time-budget experiment** (Step 4) once it's dark. It needs a much darker room than the eval scene.
-9. ⏭ Steps 13–21. Freeze the pipeline.
+9. ⏭ Steps 14–21 (next: Step 14 on the evaluation set).
 10. Optional: evening set; ND8 day reshoot (Step 22).
 
 ## Step 0: Repo setup (do it now, before shooting)
@@ -397,7 +398,7 @@ If the night evaluation scene already has shadows only a few DN above black at 3
 1. `hdr/io.py`: load each NEF as a float32 RGGB mosaic (`raw_image_visible`, cropped to RGGB alignment as in Project 2), and build a frame table from EXIF: file, nominal t, ISO, f-number, focal length, `black_level_per_channel`, `white_level`, NEF compression. **Assert** ISO = 100, black = 0, constant f-number and focal length within a bracket, and f-number = the `aperture` in `set.yaml`. That last check catches a mislabeled folder.
 2. `hdr/calib.py`:
    - **Empirical saturation `S_emp` per channel** (1.7). Save it to `validation/saturation.json` with a histogram figure.
-   - **Defect mask** = the Project 1 defect map OR hot pixels from the lens-cap darks (above 32 DN, matching Project 1's threshold). Masked sites get weight 0 in every frame and are filled by the demosaic's neighbors.
+   - **Defect mask** = the Project 1 defect map OR hot pixels from the lens-cap darks (above 32 DN, matching Project 1's threshold). Masked sites get weight 0 in every frame and are left at 0 by the merge; `calib.fill_defects` fills them from same-channel neighbours before any demosaic (Step 14). The demosaic does not fill them: MHC treats a 0 as data and makes coloured dots (Step 11).
 3. Lens shading: it's multiplicative and identical in every frame, so it doesn't affect the merge. Apply the Project 1 shading correction once after merging, or leave it out and say so.
 
 **Done (Dec 9).** As built:
@@ -623,12 +624,21 @@ Score every method on patches against the reference stacks, tune `lo`/`hi` on br
 
 **What changed in the review:** per-plane patch selection on relative gradient; change mask; per-bracket light-level gain from the 1 s frames; e(p) split into bias and scatter; B1 on the 1 s frame for both brackets; adjacent-pair cross-check per plane (offset, not mean |err|); tuning rule; dynamic range without warp smoothing and no "measured" DR; results file updated key by key instead of rewritten.
 
-## Step 14: Demosaic and color
+## Step 14: Demosaic and color — done
 
-1. Apply the shading correction (optional, see Step 6), then demosaic the merged mosaic with Project 2's MHC. It's linear, so it works on any radiance scale. Merged pixels with zero weight are already filled and flagged.
-2. White balance: Daylight preset gains for the day set, or a gray patch per set. Mixed daylight and lamplight has no single correct white; pick one, state it, and keep it fixed.
-3. Apply the Project 1 CCM to linear sRGB.
-4. Save the linear radiance as float32 `.npy` and as Radiance `.hdr` (`cv2.imwrite`, BGR order) so anyone can open it in an HDR viewer.
+Input: the frozen-operating-point merge of each set, as a radiance mosaic in DN/s, with its `filled` and `clipped` masks and `Var[M]`. Output: a linear sRGB radiance map, plus what Step 18 needs for predicted-noise maps.
+
+**Done (`hdr/color.py`, `scripts/run_color.py`, `tests/test_color.py`):**
+
+1. **Merge per role** from `set.yaml` `merge:` + frozen `operating_point.json` (M3: `lo=10`, `hi=0.85`). `bracket_B` → M3 (estimated times); `moving` → M3j (nominal 2 s, dim frame dropped). Two streamed passes (M2 → Φ̃ → optimal).
+2. **Fill defects** with `calib.fill_defects` before demosaic.
+3. **Shading skipped** (Project 1 map is f/3.5; sets are f/8).
+4. **Hybrid demosaic:** MHC outside a hard mask (filled ∪ clipped ∪ 5×5 same-channel span > 30, dilated 2 px); bilinear inside; clamp negatives. Bracket B: 10,500 hard sites. Before the clamps, 26.9k channel values are negative after the demosaic and 199k after the CCM (together about 0.9 % of values). Mapped (`validation/wb_check/check14_negatives.png`): the demosaic negatives sit on sharp edges below the 30× cut (sign lettering, the scarf crest, leaf edges; worst −737 DN/s), MHC's normal overshoot; the CCM negatives sit in strongly saturated colours (the yellow-green scarf, the yellow sign), outside the sRGB gamut, so that clamp is a gamut clip. Say so in the report.
+5. **White balance** from `wb_patch` on the mosaic (defects out): bracket B gains **R 1.341, B 3.220** (matches the Dec 9 estimate). After WB, patch R/G = 1.000, B/G = 1.000; quarter spreads 1.1 % / 1.9 % (wall texture). **One set of gains per set:** measured on the first role rendered (here `bracket_B`) and cached in `outputs/<set>/wb_gains.json`; every other role reuses them (`--recompute-wb` to re-measure). Measured per role, `moving` would have got R 1.348, B 3.251; with the set's gains its patch reads R/G 0.995, B/G 0.991, so the light during the moving bracket was 0.5–1 % different in colour. Daylight preset kept for the day set when that set is run.
+6. **Clipped highlights** neutralized after WB: dilated `clipped` → R=G=B=max (85 sites on B). The brightest source is the blue-white LED on the box at lower right (3476, 5160), not a white bulb: its core renders white and its glow stays blue, which is right; one magenta pixel remains at the core's edge.
+7. **CCM:** Project 1 `ccm_linear_srgb`, row-normalised (white stays white); multiply directly, no [0, 1] clip. Post-CCM patch means equal in R/G/B to 0.04 %.
+8. **Outputs** under `outputs/bracket_03_night_eval/{bracket_B,moving}/`: `radiance.npy`, `radiance.hdr` (BGR), `mosaic_maps.npz` (variance, filled, clipped, hard mask), `color.json`, gamma previews ×1 / ×1/64 / ×64. WB checks also in `validation/wb_check/` (git-ignored).
+9. **Checks:** WB patch neutral after WB and after the CCM. Crops (`validation/wb_check/check14_crops.png`): no dots at defect sites; the LED white at ×1/64 with no rings; the darkest region (the fern under the table, ×64) shows colour fringing on leaf edges (demosaic and alignment), not colour blotches. Previews at ×1, ×1/64, ×64 share one white (a fix in `gamma_preview`); `moving` was rerun with the set's gains and fresh previews. In `moving` (M3j) the object's ghost is faint and neutral, but where its specular highlight clipped in some frames there is a dark speck with a red rim: M3j drops those blocks, the frames left see background, and the demosaic crosses that sharp step. Nothing there is filled or clipped, so it belongs to the documented ghost failure (`validation/wb_check/moving_final.png`). `test_color` (7) passes. Full-resolution PNG previews are slow to write (about 40 MB each). Demo sets still need alignment/times (Step 18) before the same script can run them.
 
 ## Step 15: Tone mapping and the ship decision
 

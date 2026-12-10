@@ -42,3 +42,7 @@ validation/eval_cache/
 # Large regenerable merge outputs (GitHub refuses files over 100 MB).
 validation/*.npz
 !validation/defect_mask.npz
+validation/wb_check/
+
+# Step 14+ renders (radiance maps, PNGs): regenerable
+outputs/

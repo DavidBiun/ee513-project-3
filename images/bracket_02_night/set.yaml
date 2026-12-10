@@ -84,7 +84,9 @@ frames:
   # excluded (not on disk): DSC_0026 (between 2.5 s and 3 s): not on disk
   warmup:           # bookend 1 is 4.6% low (lamp warm-up); use bookends 2-4 for drift
     - bookend1_t01000ms_1s_DSC_0001.NEF
-wb_patch: daylight
+wb_patch: [732, 3152, 838, 3266]    # white wall right of the door frame (Step 14). Gains from the 4 s frame: R 1.13, B 3.72 (8 s clips here)
 crops: null
 patches: null
 operating_point: validation/operating_point.json
+merge:              # Step 14: merge rendered per role
+  bracket_full: M3

@@ -26,6 +26,10 @@ REQUIRED_KEYS = (
     "patches",
     "operating_point",
 )
+# Optional keys. ``merge`` maps a frame role to the merge rendered for it in Step 14:
+# M3 (per-site cuts) for static scenes, M3j (joint blocks) where something moves.
+OPTIONAL_KEYS = ("merge",)
+MERGE_METHODS = ("M1", "M2", "M3", "M3j")
 
 # src/hdr/config.py -> parents[2] == repository root
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -46,6 +50,7 @@ class SetConfig:
     patches: list[Any] | None
     operating_point: str
     path: Path = field(repr=False)
+    merge: dict[str, str] | None = None
 
     @property
     def folder_path(self) -> Path:
@@ -77,21 +82,23 @@ def load_set_file(path: Path | str) -> SetConfig:
     missing = [key for key in REQUIRED_KEYS if key not in raw]
     if missing:
         raise ValueError(f"{path} missing keys: {', '.join(missing)}")
-    unknown = sorted(set(raw) - set(REQUIRED_KEYS))
+    unknown = sorted(set(raw) - set(REQUIRED_KEYS) - set(OPTIONAL_KEYS))
     if unknown:
         raise ValueError(f"{path} unknown keys: {', '.join(unknown)}")
+    frames = _require_frames(raw["frames"])
     return SetConfig(
         name=_require_str(raw["name"], "name"),
         role=_require_choice(raw["role"], "role", ROLES),
         folder=_require_str(raw["folder"], "folder"),
         aperture=_require_number(raw["aperture"], "aperture"),
         filter=_require_choice(raw["filter"], "filter", FILTERS),
-        frames=_require_frames(raw["frames"]),
+        frames=frames,
         wb_patch=_require_wb_patch(raw["wb_patch"]),
         crops=_require_boxes(raw["crops"], "crops"),
         patches=_require_patches(raw["patches"]),
         operating_point=_require_str(raw["operating_point"], "operating_point"),
         path=path,
+        merge=_require_merge(raw.get("merge"), frames),
     )
 
 
@@ -168,6 +175,22 @@ def _require_wb_patch(value: Any) -> str | list[int]:
     if value == "daylight":
         return value
     return _require_box(value, "wb_patch")
+
+
+def _require_merge(value: Any, frames: dict[str, list[str]]) -> dict[str, str] | None:
+    """``{role: method}``; every role must be a frame role, every method in MERGE_METHODS."""
+    if value is None:
+        return None
+    if not isinstance(value, dict) or not value:
+        raise ValueError("merge must be a non-empty mapping {role: method}")
+    out = {}
+    for role, method in value.items():
+        if role not in frames:
+            raise ValueError(f"merge role {role!r} is not a frame role")
+        if method not in MERGE_METHODS:
+            raise ValueError(f"merge method for {role!r} must be one of {', '.join(MERGE_METHODS)}")
+        out[str(role)] = str(method)
+    return out
 
 
 def _require_boxes(value: Any, key: str) -> dict[str, list[int]] | None:

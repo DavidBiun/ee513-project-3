@@ -38,6 +38,16 @@
   "merge_v3_M3e_over_M3": null,
   "merge_v3_joint_policy": null,
   "merge_v3_path": "validation/merge_v3.json",
+  "_comment_color": "Step 14. Frozen-op merge → fill defects → hybrid MHC/bilinear demosaic → WB from wall patch (or daylight preset) → neutralize clipped → row-normalised Project 1 CCM (no [0,1] clip). Shading skipped. Outputs under outputs/<set>/<role>/.",
+  "color_wb_gains_bracket_B": null,
+  "color_wb_check_bracket_B": null,
+  "color_n_hard_demosaic_bracket_B": null,
+  "color_n_negative_before_clamp_bracket_B": null,
+  "color_n_clipped_neutralized_bracket_B": null,
+  "color_shading": null,
+  "color_ccm": null,
+  "color_path_bracket_B": null,
+  "color_path_moving": null,
 
   "conversion_gain_dn_per_e": [
     0.4423,

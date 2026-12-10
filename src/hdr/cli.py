@@ -23,8 +23,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--joint",
         action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Drop a whole Bayer block when any channel clips (default: on)",
+        default=False,
+        help="Cut a whole Bayer block when any channel nears clipping (M3j; for scenes with motion). "
+        "Default off: per-site cuts (M3), the noise-optimal choice on a static scene (Step 12)",
     )
     parser.add_argument(
         "--times",
@@ -36,8 +37,14 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("local", "global"),
         default="local",
     )
-    parser.add_argument("--lo", type=float, default=10.0, help="Low-signal threshold in DN")
-    parser.add_argument("--hi", type=float, default=0.9, help="Clip threshold as a fraction of saturation")
+    parser.add_argument(
+        "--lo", type=float, default=None,
+        help="Low-signal threshold in DN (default: validation/operating_point.json, frozen in Step 13)",
+    )
+    parser.add_argument(
+        "--hi", type=float, default=None,
+        help="Clip threshold as a fraction of saturation (default: validation/operating_point.json)",
+    )
     return parser
 
 

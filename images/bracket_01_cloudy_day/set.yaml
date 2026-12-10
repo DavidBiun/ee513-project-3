@@ -88,3 +88,5 @@ wb_patch: daylight
 crops: null
 patches: null
 operating_point: validation/operating_point.json
+merge:              # Step 14: merge rendered per role
+  bracket_full: M3
