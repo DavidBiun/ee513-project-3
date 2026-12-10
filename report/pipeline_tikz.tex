@@ -21,8 +21,8 @@
 % ---- row 1: capture to time estimation
 \node[io]  (nef)   {\textbf{Bracket}\\12 raw NEFs\\1/60--30\,s, f/8, ISO\,100};
 \node[box, right=of nef]   (load)  {\textbf{Load \& calibrate}\\RGGB mosaic\\per-channel saturation\\defect mask};
-\node[box, right=of load]  (align) {\textbf{Align}\\phase correlation\\against one target\\warp per colour plane};
-\node[key, right=of align] (times) {\textbf{Shutter times}\\estimated from\\adjacent-frame ratios\\anchored at 1\,s};
+\node[box, right=of load]  (align) {\textbf{Align}\\shift measured on Gr\\against one target\\warp per colour plane};
+\node[key, right=of align] (times) {\textbf{Shutter times}\\estimated from\\adjacent-frame ratios\\anchored at 1\,s\\(effective under drift)};
 
 % ---- row 2: merge to display (right to left reads as a snake; drawn left to right)
 \node[key, below=12mm of times] (merge) {\textbf{Merge on the mosaic (M3)}\\[1pt]$w=\dfrac{t^2}{K t\tilde\Phi+\sigma_r^2}$\\[1pt]cuts on $t\tilde\Phi$: \texttt{lo}, \texttt{hi}};
