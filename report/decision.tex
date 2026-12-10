@@ -56,7 +56,7 @@
     \item \textbf{Colour (Step~14):} bracket~B (M3) and moving (M3j). Gains R\,1.341, B\,3.220 from bracket~B; the patch is neutral after white balance and after the CCM (0.04\,\%); with the same gains, moving reads 0.995 / 0.991. Clamped negatives (0.9\,\% of values): demosaic overshoot on sharp edges, and out-of-gamut saturated yellow/green after the CCM. No dots at defect sites; the LED core renders white.
     \item \textbf{Tone map (Steps~15, 18):} bracket~B spans 7.9 stops, so $k{=}1$ there is a weak test. \texttt{bracket\_02\_night}: 12.5 stops, $k{=}0.66$; Durand keeps the aquarium and lamp-lit wall, no halo on \texttt{plant\_edge}; clips 0.53\,\% vs Reinhard 8.6\,\%, but darkest (median 31 vs 86).
     \item \textbf{Mertens (Step~16):} clips 0.018\,\% (Reinhard 0.47, Durand 0.27\,\%), flattest contrast. Fixed: rings from whitening each frame's clips; lavender walls without the clamp.
-    \item \textbf{Demo, CLI, latency (Steps~18--19):} \texttt{bracket\_02\_night} only; its camera moved $\sim$4.7\,px, so it is aligned to one 1\,s frame (residual $\le$1\,px). Full res (11 frames): $37.1\pm0.1$\,s, slowest the merge (13.6\,s).
+    \item \textbf{Demo, CLI, latency (Steps~18--19):} night demo aligned to one 1\,s frame (camera moved $\sim$4.7\,px). Day set: effective exposures vs bookends 5.5\,\% median, 19.6\,\% worst; the window's daylight fell 38\,\% while the room fell 7\,\%, so no per-frame time fits both. Full res: $37.1\pm0.1$\,s, slowest the merge.
 \end{itemize}
 
 \section{Failure modes I actually found}

@@ -39,10 +39,18 @@ def main() -> int:
     levels = json.loads(Path(args.saturation).read_text(encoding="utf-8"))["levels"]
     defect = np.load(args.defects)["defect_mask"].astype(bool)
     wb_path = Path(args.out_root) / args.set / "wb_gains.json"
-    if not wb_path.is_file():
-        raise SystemExit(f"missing {wb_path}; run scripts/run_color.py first")
-    wb = json.loads(wb_path.read_text(encoding="utf-8"))
-    gains = tuple(float(g) for g in wb["gains"])
+    if config.wb_patch == "daylight":
+        # Same rule as run_color.py: the daylight preset needs no cached measurement.
+        from hdr.color import daylight_wb_gains  # noqa: PLC0415
+
+        gains = tuple(float(g) for g in daylight_wb_gains())
+        wb_source = "daylight preset"
+    else:
+        if not wb_path.is_file():
+            raise SystemExit(f"missing {wb_path}; run scripts/run_color.py first")
+        wb = json.loads(wb_path.read_text(encoding="utf-8"))
+        gains = tuple(float(g) for g in wb["gains"])
+        wb_source = str(wb_path.relative_to(ROOT)).replace("\\", "/")
 
     maps_path = Path(args.out_root) / args.set / args.role / "mosaic_maps.npz"
     if not maps_path.is_file():
@@ -99,7 +107,7 @@ def main() -> int:
         "n_frames": len(files),
         "files": files,
         "wb_gains": {"R": gains[0], "G": gains[1], "B": gains[2]},
-        "wb_gains_path": str(wb_path.relative_to(ROOT)).replace("\\", "/"),
+        "wb_gains_path": wb_source,
         "alignment": str(Path(args.alignment).resolve().relative_to(ROOT)).replace("\\", "/")
         if Path(args.alignment).is_file()
         else None,

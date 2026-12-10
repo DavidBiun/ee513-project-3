@@ -50,8 +50,8 @@ One log per set is in \texttt{images/<set>/capture\_log.md}. Headline numbers us
 Set & Light & Filter & Role \\
 \midrule
 \texttt{bracket\_03\_night\_eval} & lamps, blackout & none & evaluation (A/B, refs, moving, darks) \\
-\texttt{bracket\_02\_night} & lamps & none & demo (ship decision) \\
-\texttt{bracket\_01\_cloudy\_day} & rainy day & none & captured; pipeline omit for time \\
+\texttt{bracket\_02\_night} & lamps, blackout & none & demo (ship decision) \\
+\texttt{bracket\_01\_cloudy\_day} & daylight (rainy) and lamps & none & demo (drifting light) \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -149,15 +149,33 @@ Global: extended Reinhard. Local: Durand--Dorsey (bilateral at 1/4 resolution, r
 \label{fig:tonemap}
 \end{figure}
 
-\section{Demo set}
+\section{Demo sets}
 
-\texttt{bracket\_02\_night}: alignment, effective times, wall-patch WB (R\,1.136, B\,3.700), Durand/Reinhard, Mertens, predicted-SNR demo figure (\texttt{demo\_bracket\_02\_night.png}). No reference; day set omitted for time.
+\texttt{bracket\_02\_night}: alignment, effective times, wall-patch WB (R\,1.136, B\,3.700), Durand/Reinhard, Mertens, predicted-SNR demo figure (\texttt{demo\_bracket\_02\_night.png}). No reference for either demo set.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.92\linewidth]{demo_bracket_02_night.png}
 \caption{Shipped tone map, Mertens, and predicted SNR on the night demo set.}
 \label{fig:demo}
+\end{figure}
+
+\texttt{bracket\_01\_cloudy\_day} (rainy daylight through a window plus room lamps): the hand-set shutter moved the camera up to 8.2\,px, all 12 frames aligned to the 1\,s step; white balance from a white wall (R\,2.13, B\,2.05; the daylight preset left it blue). The scene spans 13.5 stops; Durand ($k{=}0.60$) clips 0.50\,\% of pixels against Reinhard's 3.2\,\%, the same pattern as the night set.
+
+\textbf{Effective exposures under drifting, mixed light.} The light fell during the bracket, so each frame's time was estimated as an \emph{effective} exposure (shutter time $\times$ light level) from the adjacent-frame ratios, short frames included. Dividing by the shutter times measured under steady lamps gives the light level each frame saw; the four 1\,s bookends measure it independently. They agree within 5.5\,\% (median), but the short frames, shot while the light fell fastest, read 7.5--19.6\,\% low. Splitting the bookends by region shows why: the window's daylight fell 38\,\% between bookends 1 and 3 while the room fell 7\,\%. No single exposure per frame is right for both; the ratio chain is a mix that keeps neighbouring frames consistent (no seams), so in the merge the window, recorded mostly by the early short frames, is brighter relative to the room than at any one instant. This is a limit of bracketing under unevenly drifting light, not of the estimator (Fig.~\ref{fig:daydrift}).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\linewidth]{demo_bracket_01_cloudy_day.png}
+\caption{Day demo set: shipped tone map, Mertens, and predicted SNR.}
+\label{fig:demoday}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\linewidth]{day_drift_check.png}
+\caption{Day set: light level implied by the effective exposures vs the 1\,s bookends (left) and their difference by shutter time (right).}
+\label{fig:daydrift}
 \end{figure}
 
 \section{Latency}

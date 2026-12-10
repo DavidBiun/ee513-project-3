@@ -2,7 +2,7 @@
 
 David R. Biun, EE 513. Revised from the Nov 24 proposal. Updated Dec 9 (evening) with the captures as shot and the Step 6 calibration results.
 
-**Status (Dec 10):** Steps 0, 6–16, 13b, 18–21 done. **Shipped tone map: Durand (local).** Step 13b: paired M3−M1 is a tie (−0.011 ± 0.008 pp); A−B repeatability measures noise over 6.3 stops (11–904 DN/s). Day set omitted. (Step numbers 4 and 17 are unused; the numbering is kept so cross-references stay valid.)
+**Status (Dec 10):** Steps 0, 6–16, 13b, 18–21 done. **Shipped tone map: Durand (local).** Step 13b: paired M3−M1 is a tie (−0.011 ± 0.008 pp); A−B repeatability measures noise over 6.3 stops (11–904 DN/s). Day set processed (Step 18): effective exposures under drifting, mixed light disagree with the bookends by 5.5 % (median), because window and room drifted differently. (Step numbers 4 and 17 are unused; the numbering is kept so cross-references stay valid.)
 
 ---
 
@@ -260,7 +260,7 @@ Captures come first: code can be written later, but a scene can't be photographe
 5. ✅ Step 6 (loading and calibration).
 6. ✅ Step 7 (alignment).
 7. ✅ Steps 8–13 on `bracket_03_night_eval` (linearity and times, noise model, merges, evaluation; operating point frozen).
-8. ✅ Steps 14–16, 18–21 (colour, tone maps, Mertens; demo `bracket_02_night` prepared and realigned; ship Durand; CLI and timing; tests; report and packaging). Day set omitted.
+8. ✅ Steps 14–16, 18–21 (colour, tone maps, Mertens; demo `bracket_02_night` prepared and realigned; ship Durand; CLI and timing; tests; report and packaging). Day set `bracket_01_cloudy_day` processed Dec 10.
 9. ✅ Step 13b (paired M3 − M1, A−B repeatability).
 
 ## Step 0: Repo setup (do it now, before shooting)
@@ -665,7 +665,7 @@ Input: the frames of `bracket_03_night_eval` / `bracket_B` (all 12, none blurred
 6. **Report:** display-space only, not scored. Better: needs no times, noise model or tone-map parameters; highlights compressed into range with almost nothing clipped. Worse: no radiance (cannot be re-tone-mapped, scored, or used for noise maps); colour comes from 8-bit, per-frame clipped renders, and per-frame clip handling is a design choice that visibly changes the result (rings, lavender); flattest global contrast of the three. Rerun on `bracket_02_night` in Step 18.
 7. **Tests:** `test_mertens` (5) passes: display range; a `neutral_mask` site renders white; a frame-clipped site renders white with the clamp and coloured without; the clamp is continuous on a neutral ramp; Mertens of identical frames returns the frame.
 
-## Step 18: Generalization to the demo sets (and the ship decision) — done (night); day omitted
+## Step 18: Generalization to the demo sets (and the ship decision) — done
 
 **Done on `bracket_02_night`:** alignment → `validation/alignment_bracket_02_night.json` (target: the 1 s step `bookend3` alone, `--max-spread 1.5`; all 12 `bracket_full` frames trusted, shifts −1.1 to +4.1 px; see the review below); times → `validation/shutter_times_bracket_02_night.json` (15/30 s long as on eval: 16.24 / 32.77 s; shorts from the eval-set table); colour (WB R 1.136 / B 3.700); crops in `set.yaml`; tone maps (12.53 stops p0.1–p99.9, Durand k = 0.66); Mertens; `validation/demo_bracket_02_night.png`. **Ship Durand** (see Step 15; rechecked after the realignment). `bracket_01_cloudy_day` omitted for time.
 
@@ -676,6 +676,14 @@ Input: the frames of `bracket_03_night_eval` / `bracket_B` (all 12, none blurred
 - **After the rerun:** every `bracket_full` frame is trusted; bookend 1 (warm-up, not merged) is 6.6 px off and bookend 4 untrusted. Residual local misregistration against the 1 s frame, measured on the warped frames in three regions (plant, aquarium, centre), is at most 1.1 px (the long frames drift by about 1 px). Times barely moved (2 s 1.989 → 2.009, 30 s 32.41 → 32.77 s), k 0.662 → 0.661.
 - **The outlines remain** (`validation/failure_edge_fringe.png`: Reinhard, Durand, Mertens). They are already in the linear radiance as thin orange/blue edges where a dark leaf meets a wall about 100× brighter (demosaic across an extreme edge, plus up to about 1 px of lateral colour); a linear render of the same crop with MHC, bilinear or the hybrid all show them at a similar level (`validation/wb_check/check18_demosaic_fringe.png`). Reinhard pushes the wall to near white, which makes them vivid; Durand keeps the wall grey and shows them faintly; Mertens least. They go in the report as a fabrication item (colour invented at extreme edges), not as a registration failure.
 - Rerun chain: `run_align.py --set bracket_02_night --roles bookend bracket_full --target-role bookend --target-files bookend3_t01000ms_1s_DSC_0021.NEF --max-spread 1.5 --out validation/alignment_bracket_02_night.json`, then `run_shutter_times.py` (`--check-role none --ref-roles none`), `run_color.py`, `run_tonemap.py`, `fig_tonemap.py`, `run_mertens.py`, `fig_mertens.py`, `fig_demo_sets.py`, each with this set's `--alignment` / `--times` files.
+
+**Done on `bracket_01_cloudy_day` (Dec 10):**
+- **Frames:** the first 1/8 s (DSC_0011) dropped from `bracket_full` (retaken as DSC_0013); 12 whole stops.
+- **Alignment** (target: the 1 s step `bookend3`, DSC_0020; `--max-spread 1.5`): the hand-set shutter moved the camera more than on the night sets: 1/60 s −6.2 px, 8 s −6.0, 15 s −4.3, 30 s −8.2, bookends −2.3 to −5.8. With the default spread limit the 1/60 s and 30 s frames (spread 1.01, 1.17 px) were left unwarped and the crops showed doubled, coloured edges; with 1.5 all 12 are trusted.
+- **Effective times** with the new `run_shutter_times.py --short-times ratio` (the eval-set fallback for frames under 0.1 s would ignore the drift between them and the 1 s anchor).
+- **Drift check** (`scripts/run_day_drift_check.py`, `validation/day_drift_check.json` + `.png`): light level = effective exposure / night-measured shutter time, against the 1 s bookends interpolated in time. Median |Δ| **5.5 %**, rms 8.0 %, worst **19.6 %** (1/60 s); the short frames (shot in the first 1.5 min, when the light fell fastest) read 7.5–19.6 % low. **Cause, measured:** the bookends split by region: the window (daylight) went 1.382 → 1.197 → 1.000 → 1.027 relative to bookend 3, the room (lamps plus some daylight) only 1.073 → 1.065 → 1.000 → 1.059. One effective exposure per frame cannot be right for both. The ratio chain is a site-weighted mix (it keeps neighbouring frames consistent, so no seams); bookend-based times would be the whole-frame mix, wrong for both and not seam-free, so they were not tried. In the merge, the window (from the early short frames) is brighter relative to the room than at any single instant. A limit of bracketing under unevenly drifting light, reported as found.
+- **Colour:** white balance from a white wall patch `[960, 2300, 1260, 2660]` (gains R 2.13, B 2.05). The daylight preset (R 1.58, B 2.96) left the wall clearly blue (B/G 1.35 after it).
+- **Tone maps:** 13.53 stops (p0.1–p99.9), Durand k = 0.60. Pixels with a channel at 254+: Durand 0.50 %, Reinhard 3.2 %, Mertens 2.1 %; luma median 54 / 114 / 105. Same pattern as the night set: Durand keeps the window, and is the darkest. Crops: `validation/tonemap_bracket_01_cloudy_day_bracket_full_crops.png` (window edge, stained glass, plant, shelf light, books); demo figure `validation/demo_bracket_01_cloudy_day.png`.
 
 **Order (as planned):** `bracket_02_night` first (lamps, steady light, a bulb clipped in every frame: the set that decides the tone map), then `bracket_01_cloudy_day` (daylight preset, 17.6 % light drift). If time runs short, the night set alone is enough for the ship decision; the day set then becomes one figure or a stated omission.
 
@@ -747,7 +755,7 @@ Input: the frames of `bracket_03_night_eval` / `bracket_B` (all 12, none blurred
 8. SNR-vs-radiance curve and DR in stops, with the reference residual noise stated
 9. Joint vs. per-channel crops
 10. Tone mapping comparison, ship decision, Mertens comparison
-11. Demo-set results (`bracket_02_night`, and `bracket_01_cloudy_day` if done): shipped tone map, Mertens, predicted SNR map
+11. Demo-set results (`bracket_02_night`, `bracket_01_cloudy_day`): shipped tone map, Mertens, predicted SNR map; day-set drift check
 12. Timing table with the slowest stage named
 
 **Most inputs already exist:** `linearity_*.png`, `bookend_drift.png`, `noise_model.png`, `merge_v2_*.png`, `eval_snr.png`, the tone-map and Mertens crop figures; tables come straight from `shutter_times.json`, `alignment.json`, `eval.json` and `operating_point.json`. The `fig_*.py` stubs for those can stay stubs if the report builds the tables from the JSON; write only what is missing (pipeline diagram, capture table, demo figure).

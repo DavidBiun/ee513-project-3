@@ -1,0 +1,280 @@
+{
+  "set": "bracket_01_cloudy_day",
+  "method": "Each frame measured directly against one target (mean Gr radiance of 1 bookend frame(s) not marked dim, chosen by --target-files); no chaining. Upsampled phase correlation (scikit-image) in log DN on up to 8 textured Gr tiles of 192 px that are above 50 DN and below 70% of Gr saturation at the frame's exposure. Shift = median over tiles; spread = largest tile IQR. Trusted when >= 3 tiles and spread <= 1.5 px; untrusted frames are not warped. Blurred when tile sharpness < 0.93 of its exposure group (median for 3+ frames, maximum for 2). Per-plane warp only at >= 0.1 px.",
+  "target": {
+    "role": "bookend",
+    "files": [
+      "bookend3_t01000ms_1s_DSC_0020.NEF"
+    ]
+  },
+  "max_spread_px": 1.5,
+  "max_shift_px": 8.312015399408256,
+  "blurred": [],
+  "untrusted": [],
+  "by_role": {
+    "bookend": {
+      "n_frames": 4,
+      "n_trusted": 4,
+      "n_blurred": 0,
+      "max_shift_px": 5.874725525503298,
+      "median_spread_px": 0.71
+    },
+    "bracket_full": {
+      "n_frames": 12,
+      "n_trusted": 12,
+      "n_blurred": 0,
+      "max_shift_px": 8.312015399408256,
+      "median_spread_px": 0.42
+    }
+  },
+  "roles": {
+    "bookend": {
+      "frames": [
+        {
+          "dx": -5.34,
+          "dy": -0.7000000000000001,
+          "spread": 1.13,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.13657766732159293,
+          "sharp_y": 0.198168914748114,
+          "file": "bookend1_t01000ms_1s_DSC_0001.NEF",
+          "role": "bookend",
+          "nominal_t": 1.0,
+          "magnitude": 5.385684728982936,
+          "sharp_ratio": 1.0,
+          "blurred": false
+        },
+        {
+          "dx": -2.26,
+          "dy": 0.24,
+          "spread": 0.7200000000000002,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.1362441504886603,
+          "sharp_y": 0.20157584785411084,
+          "file": "bookend2_t01000ms_1s_DSC_0012.NEF",
+          "role": "bookend",
+          "nominal_t": 1.0,
+          "magnitude": 2.272707636278806,
+          "sharp_ratio": 1.0091813223425958,
+          "blurred": false
+        },
+        {
+          "dx": 0.0,
+          "dy": 0.0,
+          "spread": 0.0,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.1325587576416326,
+          "sharp_y": 0.19661422699429765,
+          "file": "bookend3_t01000ms_1s_DSC_0020.NEF",
+          "role": "bookend",
+          "nominal_t": 1.0,
+          "magnitude": 0.0,
+          "sharp_ratio": 0.9833498003196459,
+          "blurred": false
+        },
+        {
+          "dx": -5.82,
+          "dy": 0.8,
+          "spread": 0.6999999999999998,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.13224110215191515,
+          "sharp_y": 0.20351936551328115,
+          "file": "bookend4_t01000ms_1s_DSC_0035.NEF",
+          "role": "bookend",
+          "nominal_t": 1.0,
+          "magnitude": 5.874725525503298,
+          "sharp_ratio": 1.0030288153779514,
+          "blurred": false
+        }
+      ]
+    },
+    "bracket_full": {
+      "frames": [
+        {
+          "dx": -6.220000000000001,
+          "dy": -0.74,
+          "spread": 1.0099999999999998,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.05847098002536818,
+          "sharp_y": 0.07569233010847318,
+          "file": "bracket_t00017ms_1-60s_DSC_0002.NEF",
+          "role": "bracket_full",
+          "nominal_t": 0.016666666666666666,
+          "magnitude": 6.26386462178103,
+          "sharp_ratio": null,
+          "blurred": false
+        },
+        {
+          "dx": -1.76,
+          "dy": -1.24,
+          "spread": 0.45999999999999996,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.25116484876730116,
+          "sharp_y": 0.2870102380999486,
+          "file": "bracket_t00033ms_1-30s_DSC_0005.NEF",
+          "role": "bracket_full",
+          "nominal_t": 0.03333333333333333,
+          "magnitude": 2.1529514625276622,
+          "sharp_ratio": null,
+          "blurred": false
+        },
+        {
+          "dx": -1.26,
+          "dy": -0.96,
+          "spread": 0.08999999999999997,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.3202663359445496,
+          "sharp_y": 0.31824243980018196,
+          "file": "bracket_t00067ms_1-15s_DSC_0008.NEF",
+          "role": "bracket_full",
+          "nominal_t": 0.06666666666666667,
+          "magnitude": 1.5840454538932902,
+          "sharp_ratio": null,
+          "blurred": false
+        },
+        {
+          "dx": -3.92,
+          "dy": 0.2,
+          "spread": 0.1200000000000001,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.5162321112178554,
+          "sharp_y": 0.845005527608361,
+          "file": "bracket_t00125ms_1-8s_DSC_0013.NEF",
+          "role": "bracket_full",
+          "nominal_t": 0.125,
+          "magnitude": 3.9250987248730445,
+          "sharp_ratio": null,
+          "blurred": false
+        },
+        {
+          "dx": -0.54,
+          "dy": -0.04,
+          "spread": 0.14000000000000012,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.6718853814310269,
+          "sharp_y": 0.4121003319927162,
+          "file": "bracket_t00250ms_1-4s_DSC_0016.NEF",
+          "role": "bracket_full",
+          "nominal_t": 0.25,
+          "magnitude": 0.5414794548272354,
+          "sharp_ratio": null,
+          "blurred": false
+        },
+        {
+          "dx": -0.88,
+          "dy": -0.62,
+          "spread": 0.47,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.14776862146918562,
+          "sharp_y": 0.2214897460181745,
+          "file": "bracket_t00500ms_1-2s_DSC_0019.NEF",
+          "role": "bracket_full",
+          "nominal_t": 0.5,
+          "magnitude": 1.0764757312638311,
+          "sharp_ratio": null,
+          "blurred": false
+        },
+        {
+          "dx": 0.0,
+          "dy": 0.0,
+          "spread": 0.0,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.1325587576416326,
+          "sharp_y": 0.19661422699429765,
+          "file": "bookend3_t01000ms_1s_DSC_0020.NEF",
+          "role": "bracket_full",
+          "nominal_t": 1.0,
+          "magnitude": 0.0,
+          "sharp_ratio": 0.9833498003196459,
+          "blurred": false
+        },
+        {
+          "dx": -0.44,
+          "dy": -0.08,
+          "spread": 0.38,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.11192634053284392,
+          "sharp_y": 0.16360015367216102,
+          "file": "bracket_t02000ms_2s_DSC_0021.NEF",
+          "role": "bracket_full",
+          "nominal_t": 2.0,
+          "magnitude": 0.4472135954999579,
+          "sharp_ratio": null,
+          "blurred": false
+        },
+        {
+          "dx": 0.14,
+          "dy": 0.08,
+          "spread": 0.08,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.10258902693698757,
+          "sharp_y": 0.16604021878304123,
+          "file": "bracket_t04000ms_4s_DSC_0024.NEF",
+          "role": "bracket_full",
+          "nominal_t": 4.0,
+          "magnitude": 0.161245154965971,
+          "sharp_ratio": null,
+          "blurred": false
+        },
+        {
+          "dx": -5.98,
+          "dy": 2.24,
+          "spread": 0.7599999999999998,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.11131997456652726,
+          "sharp_y": 0.17604624076578515,
+          "file": "bracket_t08000ms_8s_DSC_0028.NEF",
+          "role": "bracket_full",
+          "nominal_t": 8.0,
+          "magnitude": 6.385765420057333,
+          "sharp_ratio": null,
+          "blurred": false
+        },
+        {
+          "dx": -4.300000000000001,
+          "dy": 1.98,
+          "spread": 0.6699999999999999,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.09197233735145535,
+          "sharp_y": 0.17151290438022537,
+          "file": "bracket_t15000ms_15s_DSC_0031.NEF",
+          "role": "bracket_full",
+          "nominal_t": 15.0,
+          "magnitude": 4.733962399512697,
+          "sharp_ratio": null,
+          "blurred": false
+        },
+        {
+          "dx": -8.2,
+          "dy": 1.3599999999999999,
+          "spread": 1.17,
+          "n_tiles": 8,
+          "trusted": true,
+          "sharp_x": 0.017692118402892865,
+          "sharp_y": 0.03174580916302073,
+          "file": "bracket_t30000ms_30s_DSC_0034.NEF",
+          "role": "bracket_full",
+          "nominal_t": 30.0,
+          "magnitude": 8.312015399408256,
+          "sharp_ratio": null,
+          "blurred": false
+        }
+      ]
+    }
+  }
+}

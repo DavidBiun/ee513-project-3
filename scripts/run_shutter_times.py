@@ -59,6 +59,16 @@ def main() -> int:
         default=str(ROOT / "validation" / "shutter_times.json"),
         help="Eval-set times used as fallback for short stops when no linearity patches exist.",
     )
+    parser.add_argument(
+        "--short-times",
+        choices=("auto", "ratio"),
+        default="auto",
+        help="Frames below the split: 'auto' = linearity patches if this set has them, else the "
+        "eval set's times (fine under steady lamps). 'ratio' = keep the adjacent-pair ratio chain "
+        "for every frame, so short frames get effective exposures too (needed when the light "
+        "drifts, e.g. the day set: eval-set times would ignore the drift between the short "
+        "frames and the 1 s anchor).",
+    )
     parser.add_argument("--out", default=str(ROOT / "validation" / "shutter_times.json"))
     args = parser.parse_args()
     check_role = (args.check_role or "").strip()
@@ -93,7 +103,10 @@ def main() -> int:
     nominal_a = np.array([row["nominal_t"] for row in rows_a])
     report = estimate_times_report(stack_a, nominal_a, levels, defect)
     ratio_s = report["estimated_s"]
-    if patches:
+    if args.short_times == "ratio":
+        short_a = {}
+        print(f"  --short-times ratio: frames < {SHORT_SPLIT_S:g} s keep the ratio-of-sums chain", flush=True)
+    elif patches:
         short_a = short_times_from_patches(stack_a, ratio_s, patches, levels, defect)
     else:
         short_a = _short_from_eval(nominal_a, Path(args.eval_times))
@@ -240,11 +253,12 @@ def main() -> int:
             if c["pct_B_vs_A"] is not None and not c["B_frame_dim"] and c["nominal_s"] >= SHORT_SPLIT_S
         ]
 
-    short_note = (
-        "from the even linearity patches"
-        if patches
-        else "from the eval-set estimated times for matching nominal stops (no linearity patches on this set)"
-    )
+    if args.short_times == "ratio":
+        short_note = "also from the adjacent-pair ratio chain (--short-times ratio: effective exposures under drifting light)"
+    elif patches:
+        short_note = "from the even linearity patches"
+    else:
+        short_note = "from the eval-set estimated times for matching nominal stops (no linearity patches on this set)"
     payload = {
         "set": config.name,
         "role": args.role,

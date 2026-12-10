@@ -58,6 +58,6 @@ Frames:
 Notes / anomalies:
 - Files renamed <role>_t<ms>_<nominal>_<DSC number> (map: rename_map.csv). Shot order is the DSC number.
 - DSC_0025 (5 s): camera touched before the exposure finished; deleted. DSC_0026 is the retake.
-- 1/8 s shot twice (DSC_0011 before bookend 2, DSC_0013 after); both kept.
+- 1/8 s shot twice (DSC_0011 before bookend 2, DSC_0013 after). DSC_0011 is treated as a mistake and left out of `bracket_full`; DSC_0013 is the 1/8 s step.
 - 1/1.6, 1/1.3, 1.3 and 1.6 s (DSC_0036–0039) were skipped in sequence and shot at the end, after bookend 4.
 - Bookend drift (1 s, mean over never-clipped pixels, vs bookend 1): 1.000, 0.923, 0.825, 0.865. Rainy daylight changed by up to 17% during the set.

@@ -20,7 +20,6 @@ frames:
     - bracket_t00067ms_1-15s_DSC_0008.NEF
     - bracket_t00077ms_1-13s_DSC_0009.NEF
     - bracket_t00100ms_1-10s_DSC_0010.NEF
-    - bracket_t00125ms_1-8s_DSC_0011.NEF
     - bracket_t00125ms_1-8s_DSC_0013.NEF
     - bracket_t00167ms_1-6s_DSC_0014.NEF
     - bracket_t00200ms_1-5s_DSC_0015.NEF
@@ -46,11 +45,10 @@ frames:
     - bracket_t20000ms_20s_DSC_0032.NEF
     - bracket_t25000ms_25s_DSC_0033.NEF
     - bracket_t30000ms_30s_DSC_0034.NEF
-  bracket_full:     # whole-stop subset (12 frames + repeated 1/8 s)
+  bracket_full:     # whole-stop subset (12 frames; the first 1/8 s, DSC_0011, dropped: retaken as DSC_0013)
     - bracket_t00017ms_1-60s_DSC_0002.NEF
     - bracket_t00033ms_1-30s_DSC_0005.NEF
     - bracket_t00067ms_1-15s_DSC_0008.NEF
-    - bracket_t00125ms_1-8s_DSC_0011.NEF
     - bracket_t00125ms_1-8s_DSC_0013.NEF
     - bracket_t00250ms_1-4s_DSC_0016.NEF
     - bracket_t00500ms_1-2s_DSC_0019.NEF
@@ -84,8 +82,13 @@ frames:
     - bracket_t20000ms_20s_DSC_0032.NEF
     - bracket_t25000ms_25s_DSC_0033.NEF
   # excluded (not on disk): DSC_0025 (5 s): camera touched during exposure, deleted
-wb_patch: daylight
-crops: null
+wb_patch: [960, 2300, 1260, 2660]   # white wall between the figure and the sign (mixed light); the daylight preset left the room strongly blue (wall B/G 1.35 after it)
+crops:              # Step 18 tone-map figures (384 px, even)
+  window_edge: [1800, 3260, 2184, 3644]   # dark curtain against the bright window (halo test)
+  stained_glass: [1200, 4980, 1584, 5364] # coloured glass against daylight
+  plant: [1440, 3960, 1824, 4344]         # hanging plant against the window
+  shelf_light: [1500, 1200, 1884, 1584]   # LED shelf light indoors (mixed light)
+  books_shadow: [2400, 240, 2784, 624]    # indoor shadow (bookshelf)
 patches: null
 operating_point: validation/operating_point.json
 merge:              # Step 14: merge rendered per role

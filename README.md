@@ -64,7 +64,7 @@ and `rename_map.csv` are in `images/<set>/`.
 |---|---|---|
 | `bracket_03_night_eval` (evaluation) | Closed room, LED lamps only, blackout curtains; one tripod setup | brackets A (tune) and B (test), 12 frames each, 1/60–30 s in 1-stop steps; reference stacks 20 × 1/60 s, 20 × 1/4 s, 23 × 4 s, 20 × 30 s; 4 × 1 s bookends; 7 × 2 s with a small object moved each frame; 2 × 30 s lens-cap darks |
 | `bracket_02_night` (demo) | Lamp-lit room, coloured LED bulbs and strips, aquarium; blue LEDs clip even at 1/60 s | 34 frames, 1/60–30 s in 1/3-stop steps (12 whole stops merged), 4 bookends |
-| `bracket_01_cloudy_day` (captured, not processed) | Dining room and window on a rainy day | 35 frames, 1/60–30 s in 1/3-stop steps, 4 bookends |
+| `bracket_01_cloudy_day` (demo) | Dining room and window on a rainy day, plus room lamps; daylight fell up to 38 % at the window during the bracket | 34 frames, 1/60–30 s in 1/3-stop steps (12 whole stops merged), 4 bookends |
 
 To reproduce with your own camera: shoot raw at fixed ISO and aperture, vary only the shutter
 time (a tether or in-camera bracketing avoids touching the camera), keep 1 s bookends before and after the bracket, and write a `set.yaml` like the ones here.

@@ -32,12 +32,13 @@ def main() -> int:
     tm = role_dir / "tonemap_local.png"
     me = role_dir / "mertens.png"
     maps = role_dir / "mosaic_maps.npz"
-    for p in (tm, me, maps):
+    for p in (tm, maps):
         if not p.is_file():
             raise SystemExit(f"missing {p}")
 
     tonemap = cv2.cvtColor(cv2.imread(str(tm)), cv2.COLOR_BGR2RGB)
-    mertens = cv2.cvtColor(cv2.imread(str(me)), cv2.COLOR_BGR2RGB)
+    # Mertens is optional (run_mertens.py); without it the figure has two panels.
+    mertens = cv2.cvtColor(cv2.imread(str(me)), cv2.COLOR_BGR2RGB) if me.is_file() else None
     z = np.load(maps)
     mosaic = z["radiance_mosaic"].astype(np.float64)
     var = z["variance"].astype(np.float64)
@@ -49,12 +50,12 @@ def main() -> int:
     snr[good] = gr[good] / np.sqrt(gv[good])
     snr_log = np.log10(np.clip(snr, 1e-3, None))
 
-    fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.0))
-    for ax, img, title in (
-        (axes[0], tonemap, "shipped tone map (Durand)"),
-        (axes[1], mertens, "Mertens (display)"),
-        (axes[2], None, "predicted SNR (Gr, log10)"),
-    ):
+    panels = [(tonemap, "shipped tone map (Durand)")]
+    if mertens is not None:
+        panels.append((mertens, "Mertens (display)"))
+    panels.append((None, "predicted SNR (Gr, log10)"))
+    fig, axes = plt.subplots(1, len(panels), figsize=(4.2 * len(panels), 4.0))
+    for ax, (img, title) in zip(axes, panels):
         if img is not None:
             small = cv2.resize(img, (img.shape[1] // 6, img.shape[0] // 6), interpolation=cv2.INTER_AREA)
             ax.imshow(small)
