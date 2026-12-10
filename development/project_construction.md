@@ -1,6 +1,8 @@
 # Project 3 Construction Guide: Tripod-Bracketed HDR Pipeline (Nikon D5200, Track A)
 
-David R. Biun, EE 513. Revised from the Nov 24 proposal.
+David R. Biun, EE 513. Revised from the Nov 24 proposal. Updated Dec 9 (evening) with the captures as shot and the Step 6 calibration results.
+
+**Status (Dec 9):** captures done for the day set, a night demo set and the night evaluation session; Steps 0 and 6 done (`io.py`, `calib.py`, `scripts/run_calib.py`, tests passing; `validation/saturation.json`, `validation/defect_mask.npz`). Still to shoot: the time-budget experiment (needs dark), evening (optional), ND8 day (optional). Next: Step 7 (alignment).
 
 ---
 
@@ -36,13 +38,13 @@ Ambition items carried by this story:
 |---|---|---|
 | Baseline: tuned Mertens fusion | Quantitative baselines: single metered frame, per-patch best single frame, equal-weight merge. Mertens kept as a **display-space** comparison with default parameters | Mertens outputs a display image, not radiance, so the radiance metric cannot score it, and there was no criterion to tune it against |
 | Metric: std/mean in flat patches "against" the reference | Noise-corrected relative RMS error of merge minus reference, per patch, plus an SNR-vs-radiance curve and dynamic range in stops | The old metric mixed within-patch texture with error vs. reference. Differencing against the reference cancels texture, so patches no longer need to be flat |
-| One reference stack (20–30 frames) | Three reference stacks (short, mid, long exposure), 20 frames each | A single exposure cannot give a reference across the whole dynamic range |
+| One reference stack (20–30 frames) | Four reference stacks as shot (1/60, 1/4, 4, 30 s), about 20 frames each | A single exposure cannot give a reference across the whole dynamic range |
 | "Tuned on one bracket, fixed on the rest" with one scene | Brackets A (tune) and B (test) of the night evaluation scene, plus the day and evening sets | There must be a "rest" |
 | Alignment implied | Alignment run and shifts reported (Step 7) | The guidelines require it |
 | No capture log | Capture log per experiment (template in Step 1) | The guidelines require it |
 | No reference residual noise | Reported (Step 13) | The guidelines require it |
 | EXIF shutter times | Times estimated from data and compared with EXIF (Step 8) | Nominal times are not actual times |
-| One evaluation scene, unspecified light | The **night** set (steady lamplight) is the evaluation scene. The day set is a demonstration set: shot today at f/22 as a stand-in, reshot tomorrow with an ND8 filter | The headline numbers must not depend on a filter that hasn't arrived or on tomorrow's weather |
+| One evaluation scene, unspecified light | The evaluation scene is **`bracket_03_night_eval`** (lamps only, blackout curtains). The day set is a demonstration set: a rainy-day bracket at f/8 (`bracket_01_cloudy_day`), with no ND filter needed | The headline numbers must not depend on a filter or the weather |
 
 ## 1.4 Decisions already made (override any of them)
 
@@ -50,12 +52,16 @@ Ambition items carried by this story:
 - **Merge on the raw CFA mosaic, then demosaic once** with Project 2's Malvar–He–Cutler. This keeps the merge and the metric independent of demosaicing.
 - **Global tone map:** extended Reinhard on luminance. **Local tone map:** Durand–Dorsey bilateral base/detail on log luminance.
 - **Mertens:** OpenCV defaults, compared only in display space. The proposal's "tuned weights" claim is dropped.
-- **Evaluation scene: the night set.** Lamplight is the steadiest light available and needs no filter. It gets the reference stacks, brackets A and B, and the moving-object bracket. All headline numbers come from it.
+- **Evaluation scene: `bracket_03_night_eval`.** Lamplight behind blackout curtains is the steadiest light available and needs no filter. One untouched setup holds brackets A and B, the reference stacks, the moving-object bracket and the darks. All headline numbers come from it.
 - **Shutter times:** estimated from the data. EXIF is the starting guess and an ablation row.
 - **Ghost removal for brackets is out of scope.** The moving-object bracket is shown as a documented failure, with and without joint weights.
-- **Day set, today:** a stand-in at **f/22**, ISO 100, shortest frame 1/60 s. That's 3 stops darker than f/8, one stop less than the planned ND, so some sunlit highlights may clip, and diffraction softens the image. It's used to build and debug the pipeline, never for headline numbers.
-- **Day set, tomorrow:** reshoot with a fixed **ND8 (52 mm) at f/11**, then rerun with one command (Step 22). The f/22 stand-in vs. ND8 comparison becomes a small figure.
-- **Every set is described by a config file** (`images/<set>/set.yaml`). Nothing scene-specific is hard-coded, which is what makes tomorrow's rerun a single command.
+- **Day set: `bracket_01_cloudy_day`**, rainy day, **f/8**, 1/60–30 s in 1/3-stop steps with four 1 s bookends. On a rainy day the window stays unclipped at f/8, 1/60 s (peak 9,221 DN), so the planned f/22 stand-in was dropped. The **ND8 reshoot is optional** (Step 22), worth it only on a sunny day for a higher-contrast set.
+- **Second night scene: `bracket_02_night`**, a demonstration set (one 1/3-stop bracket, no reference stacks) with the largest dynamic range: more than 17 stops, and a bulb that clips even at 1/60 s.
+- **Every set is described by a config file** (`images/<set>/set.yaml`). Nothing scene-specific is hard-coded, so a new set is a new config plus one command.
+- **Files are renamed `<role>_t<ms>_<shutter>[_k<index>]_<DSC number>`** (for example `ref_t30000ms_30s_k08_DSC_0085.NEF`), with `rename_map.csv` in each folder. The DSC number keeps the shot order.
+- **Saturation is per channel, from the histogram pile-up:** R and B 16383 DN, **Gr and Gb 16199 DN**. The metadata white level (16383) is wrong for green, and a single threshold would turn blown highlights magenta.
+- **Defect mask = Project 1 map OR above 32 DN in both 30 s lens-cap darks:** 16,569 sites (0.07%), almost all warm pixels from a warm sensor at the end of a long session.
+- **Light dips are corrected, not reshot.** Eleven eval-session frames are uniformly dimmer (about 6% at 4 s, 4% at 30 s, 2% at 1/4 s). Per-frame gain normalization fixes reference averages and the noise-model fit. The per-frame effective exposure absorbs it in merges.
 
 ## 1.5 Guideline compliance map
 
@@ -120,12 +126,12 @@ Report it as mean ± std over patches. Because M − R cancels scene texture, pa
 |---|---|
 | CFA | RGGB |
 | Black level (metadata) | 0 DN (floor-clipped in camera) |
-| White level (metadata) | 16383 DN |
+| White level (metadata) | 16383 DN (**measured:** R, B 16383; Gr, Gb 16199, see below) |
 | Conversion gain K (ISO 100) | 0.4423 DN/e⁻ (spread of fitted ratios 0.030) |
 | Read noise | 2.27 e⁻ = **1.01 DN** (clipped-Gaussian fit) |
 | Full well / single-frame DR | 37 040 e⁻ / 14.0 stops |
 | Dark current | < 0.007 e⁻/s (negligible even at 30 s: < 0.2 e⁻) |
-| Defective pixels | 8 at a 32 DN threshold |
+| Defective pixels | 8 at a 32 DN threshold (Project 1). **Dec 9, 30 s darks after a long session:** 16,567 warm pixels above 32 DN in both darks |
 
 Noise model in DN for a pixel with mean μ (black-subtracted):
 
@@ -145,15 +151,17 @@ The D5200 subtracts its black offset in camera and clips negatives, so there is 
 ### Saturation level: measure it, don't trust 16383
 
 - Find it empirically per channel: in a frame with a clipped region, take a histogram of the top few percent of values. The pile-up is `S_emp`. Compare it with 16383 and report both.
+- **Measured (Dec 9, `validation/saturation.json`):** R 16383, Gr 16199, Gb 16199, B 16383 DN on the eval set. The two demo sets give Gr/Gb 16209–16214 DN: a 15 DN spread between sessions, which is negligible at `hi` = 0.9·S. Use the pile-up code, not the maximum: a handful of green sites (0.02%) read above 16199.
 - Test clipping on **raw values before white balance**. WB gains of 1.58 (R) and 2.96 (B) would otherwise push unclipped red and blue values past any threshold.
 - `hi` is a fraction of `S_emp` (start at 0.90) and is part of the operating point.
 - **Selection bias near thresholds.** If a frame is rejected because its own noisy value crossed `hi` or `lo`, the values that survive are biased: low near the clip, high near the floor. Fix: decide inclusion with the **predicted** value `t_i·Φ̃` from a smoothed first-pass estimate (Step 12), and still hard-reject any site that actually reached saturation. This is cheap and worth a sentence in the report, and it has a unit test (Step 20).
-- NEF compression: check the EXIF `Compression` / `NEFCompression` tag and record it. Nikon's lossy NEF compression quantizes high values more coarsely, but the steps stay well below shot noise (σ ≈ 66 DN at 10 000 DN). Comb-like gaps in a highlight histogram are expected and harmless. Mention them only if you see them.
+- NEF compression: **Lossy (type 2)** on every frame. Near the top of the range the codes are 5 DN apart, far below shot noise (σ ≈ 85 DN at 16 000 DN). Harmless; one sentence in the report.
 
 ### Light flicker
 
 - Mains-powered lights (incandescent faintly, many LEDs and fluorescents strongly) flicker at 120 Hz in the US. Exposures much shorter than about 1/60 s catch random phases of that cycle.
-- Rule: **every frame lit by lamps is 1/60 s or longer.** The day set uses f/22 today and ND8 + f/11 tomorrow, so even its shortest frame is 1/60 s.
+- Rule: **every frame lit by lamps is 1/60 s or longer.** All sets so far start at 1/60 s. The lamps in the night sets are **LED**.
+- **Not flicker, but related: light dips.** The eval session also showed slow, uniform dips (Step 8, "Light dips"). They last seconds, not milliseconds, so the 1/60 s floor doesn't prevent them; per-frame gain normalization does.
 - 1/60 s is not fully safe either. If the shutter actually runs at 1/64 s (Step 8), the exposure covers about 1.9 flicker periods, and the leftover fraction of a period can change brightness by a few percent under a strongly modulated LED. **Measure it:** frame-to-frame jitter of the mean level in the 1/60 s reference stack under lamplight (Step 8). If lamp-lit patches jitter by more than about 1% at 1/60 s, raise the floor to 1/30 s for lamp-lit scenes, or report the jitter as a noise term.
 - The noise-model fit in Step 9 includes a quadratic term `q·μ²`. Flicker and shutter jitter both add variance proportional to μ², so a nonzero `q` is their signature.
 
@@ -177,7 +185,7 @@ The D5200 subtracts its black offset in camera and clips negatives, so there is 
 | Active D-Lighting | OFF | Raw exposure must be exactly what was set |
 | Long exposure NR | OFF | Dark-frame subtraction doubles capture time and changes the noise |
 | Image quality | NEF (RAW), add a small JPEG only if you want previews | — |
-| White balance | Fixed preset (Daylight) | Raw values don't change, but metadata stays consistent |
+| White balance | A fixed preset, never Auto (the day set used Cloudy) | Raw values don't change, but Auto changes the as-shot gains and the preview histogram from frame to frame |
 | Exposure delay / mirror | Exposure delay mode if available, or shoot from live view (mirror already up) | Mirror slap blurs 1/15–1 s frames |
 | Lens | Clean front element and filter | A smudge spreads glare over the dark regions |
 
@@ -208,12 +216,13 @@ project_3/
 ├── pyproject.toml / uv.lock  # same uv setup as Project 2
 ├── .gitignore                # images/, *.NEF, *.nef, latex_build/, caches
 ├── calibration/              # d5200_defaults.json, d5200_maps.npz (copied)
-├── images/                   # NEFs (ignored) + capture_log.md and set.yaml per set (commit both)
-│   ├── night/                # evaluation scene: brackets A/B, reference stacks, moving bracket
-│   ├── day_f22/              # today's stand-in
-│   ├── day_nd8/              # tomorrow's reshoot
-│   ├── evening/
-│   └── budget/               # time-budget experiment
+├── images/                   # NEFs (ignored) + capture_log.md, set.yaml, rename_map.csv per set
+│   ├── bracket_01_cloudy_day/  # day demo: rainy, f/8, 1/3-stop, 4 bookends (shot)
+│   ├── bracket_02_night/       # night demo: 1/3-stop, >17 stops, no references (shot)
+│   ├── bracket_03_night_eval/  # EVALUATION: brackets A/B, 4 ref stacks, moving, darks (shot)
+│   ├── budget/                 # time-budget experiment (template only; shoot after dark)
+│   ├── evening/                # optional (template only)
+│   └── day_nd8/                # optional ND8 reshoot (template only)
 ├── sample/                   # small committed crop bracket (.npz, a few MB) + its EXIF table
 ├── src/
 │   ├── isp/                  # vendored from Project 2
@@ -243,14 +252,17 @@ project_3/
 
 Captures come first: code can be written later, but a scene can't be photographed again after the fact. Steps 1–5 are capture steps. The rest can be done in order, and each produces a figure, table or test for the report.
 
-**Order of work today and tomorrow** (the light decides the order):
+**Order of work (status as of Dec 9 evening):**
 
-1. Step 0 (repo), then Step 1 (prep), then the **day f/22 stand-in** (Step 3) while it's light.
-2. Build Steps 6–12 on the day stand-in frames. They're real brackets from this camera, which is enough to debug loading, alignment, time estimation and the merges.
-3. **Evening** set at dusk (Step 3).
-4. **Night evaluation scene** (Step 2), then the **time-budget experiment** (Step 4) in the same dark session.
-5. Steps 13–21 on the night data. Freeze the pipeline.
-6. **Tomorrow:** the ND8 day reshoot and one-command rerun (Step 22).
+1. ✅ Step 0 (repo, stubs, configs) and Step 1 (prep).
+2. ✅ Day set (Step 3): `bracket_01_cloudy_day`.
+3. ✅ Night demo: `bracket_02_night`. Shot as a single bracket before the full session was understood; kept as a demo set.
+4. ✅ Night evaluation session (Step 2): `bracket_03_night_eval`.
+5. ✅ Step 6 (loading and calibration).
+6. ⏭ Steps 7–12 on `bracket_03_night_eval` (alignment, linearity and times, noise model, merges).
+7. ⏭ **Time-budget experiment** (Step 4) once it's dark. It needs a much darker room than the eval scene.
+8. ⏭ Steps 13–21. Freeze the pipeline.
+9. Optional: evening set; ND8 day reshoot (Step 22).
 
 ## Step 0: Repo setup (do it now, before shooting)
 
@@ -277,17 +289,21 @@ patches: null              # eval sets only: list of [y0, x0, y1, x1] + assigned
 operating_point: validation/operating_point.json   # frozen after Step 13; shared by all sets
 ```
 
-If the tripod stays in place between today and tomorrow, the crop boxes carry over unchanged.
+If the tripod stays in place between two sessions of the same scene, the crop boxes carry over unchanged.
+
+`config.py` (as built) accepts `role` ∈ {eval, demo, budget}, and every key under `frames` must be a **non-empty** list. Notes about missing frames go in comments, not empty keys. Extra frame roles (`bracket_full`, `bracket_third`, `dim`, `warmup`, …) are allowed and carry the bookkeeping. In the two demo sets, bookend 3 doubles as the 1 s bracket step, because every 1 s frame there was shot as a bookend.
+
+**File naming (after each capture):** `<role>_t<ms>_<shutter>[_k<index>]_<DSC number>.NEF` (and `.JPG`), for example `bracketA_t04000ms_4s_DSC_0010.NEF` or `ref_t30000ms_30s_k08_DSC_0085.NEF`. Shutter labels use a hyphen for the slash (`1-60s` = 1/60 s). `rename_map.csv` in each folder maps old → new and, for stacks, gives each frame's gain relative to its stack median.
 
 ## Step 1: Capture preparation
 
-**Gear:** D5200 with the 18–55 VR, a heavy tripod, laptop with digiCamControl and a USB cable, gaffer tape, a lens cloth. The fixed ND8 52 mm filter arrives tomorrow; nothing else is needed. Bring a spare battery, or run on AC: the reference stacks and the time-budget experiment are long.
+**Gear:** D5200 with the 18–55 VR, a heavy tripod, laptop with digiCamControl and a USB cable, gaffer tape, a lens cloth. An ND8 52 mm filter only for the optional sunny-day reshoot; nothing else is needed. Bring a spare battery, or run on AC: the reference stacks and the time-budget experiment are long.
 
 **Camera:** apply the settings table in 1.7. Then:
 
 1. Compose. Pick one focal length and tape the zoom ring.
 2. In live view, magnify to 100% on the main subject, focus manually, and tape the focus ring.
-3. Choose the aperture: f/8 for the evening, night and budget sets; **f/22** for today's day stand-in; **f/11 + ND8** for tomorrow's day reshoot. Keep it constant within a set.
+3. Choose the aperture: **f/8** for every set (the rainy day included); **f/11 + ND8** only for an optional sunny-day reshoot. Keep it constant within a set.
 4. **Tether test:** fire two frames from digiCamControl at different shutter times. Confirm that both NEFs land on the laptop, that the EXIF ExposureTime differs, and that ISO = 100 in both. Use digiCamControl's bracketing feature if you trust it, or set each time by hand in the app. Either way, the camera is never touched.
 5. **Find the bracket range** (1-stop steps from this list: 1/60, 1/30, 1/15, 1/8, 1/4, 1/2, 1, 2, 4, 8, 15, 30 s):
    - Shortest: the brightest region you care about is not blinking in the highlight display. JPEG-based blinkies clip before the raw does, so this is conservative. Never shorter than 1/60 s.
@@ -315,6 +331,8 @@ Notes / anomalies:
 
 ## Step 2: Capture the evaluation scene
 
+> **Shot Dec 9, 14:10–14:39, as `bracket_03_night_eval` (120 frames):** bookend → bracket A (12 whole stops) → bookend → reference stacks 20 × 1/60 s, 20 × 1/4 s, 23 × 4 s, 20 × 30 s → bookend → bracket B (12) → bookend → moving (7 × 2 s) → 2 × 30 s darks. **Four** reference stacks rather than three, because the scene spans more stops than three stacks 4 stops apart can cover. Everything has to come from **one untouched setup**: the reference is compared to the merge pixel by pixel.
+
 **The evaluation scene is the night set**: lamps only, steady light, no filter needed. Choose a composition with real dynamic range: a lamp (shade or bulb) in frame, a lit tabletop, and a dark corner or a dark doorway. The lamps flicker, so keep every frame at 1/60 s or longer (1.7); the 1/60 s reference stack measures how much that matters. Bookends must agree within 0.5% (Step 5). If they don't (a lamp warming up, someone opening a door), find the cause and reshoot the bracket.
 
 Sequence (same composition throughout, nothing touched):
@@ -322,19 +340,19 @@ Sequence (same composition throughout, nothing touched):
 1. **Bookend** frame at the middle exposure.
 2. **Bracket A:** every step from shortest to longest.
 3. **Bookend.**
-4. **Reference stacks:** 20 frames each at three exposures about 4 stops apart (for example 1/60 s, 1/4 s, 4 s; adjust so every region of interest is between 10% and 70% of saturation in at least one stack). Include the 1/60 s stack even if it isn't strictly needed. Under lamplight it is the flicker measurement.
+4. **Reference stacks:** 20 frames each at exposures about 4 stops apart (as shot: 1/60 s, 1/4 s, 4 s, 30 s; adjust so every region of interest is between 10% and 70% of saturation in at least one stack). Include the 1/60 s stack even if it isn't strictly needed. Under lamplight it is the flicker measurement.
 5. **Bookend.**
 6. **Bracket B:** identical to A.
 7. **Bookend.**
-8. **Moving-object bracket:** 5–7 frames across the range, with something moving (a desk fan, a hand waving a colored card, a swinging object on a string). Log what moved and in which frames.
+8. **Moving-object bracket:** 5–7 frames across the range, with something moving (a desk fan, a hand waving a colored card, a swinging object on a string). Log what moved and in which frames. In a still room, *you* make the change: what breaks a merge is a scene that differs **between frames**, so moving a colored object between shots works. Put it near the lamp, where channels clip at different exposures. Shoot it last, before the darks, so a bumped tripod can't spoil the stacks.
 9. **Two lens-cap darks** at the longest exposure, for the hot-pixel mask.
 
 ## Step 3: Capture the day and evening sets
 
-These are window scenes with indoor and outdoor light. If you can leave the tripod in place from today to tomorrow, do: the same composition across day f/22, day ND8 and evening makes the best figures, and the `set.yaml` crop boxes carry over. If the tripod has to move, mark the leg positions with tape on the floor. For each set: bookend, bracket, bookend.
+These are window scenes with indoor and outdoor light. If a day set will be reshot (ND8) or paired with an evening set, keeping the same tripod position makes the best side-by-side figures, and the `set.yaml` crop boxes carry over. Mark the leg positions with tape on the floor. For each set: bookend, bracket, bookend.
 
-- **Day stand-in (today):** f/22, no filter, shortest frame 1/60 s. If the sunlit view still clips at 1/60, that's fine: those sites are flagged as clipped in every frame, which tests that code path. Write down the clipped regions in the log. Optional: also shoot a 5-frame repeat of one exposure to have some jitter data from daylight.
-- **Day reshoot (tomorrow):** ND8 on, f/11. Same procedure. See Step 22.
+- **Day (shot, `bracket_01_cloudy_day`):** rainy day, f/8, WB Cloudy, 1/60–30 s in 1/3-stop steps (34 frames + four 1 s bookends). The 1/60 s frame peaks at 9,221 DN, so the window is unclipped. The bookends show the rainy light moving: 1.000, 0.923, 0.825, 0.865, so up to 17% within two minutes. The per-frame effective exposure absorbs that (Step 8). DSC_0025 was deleted (camera touched); 1/8 s was shot twice.
+- **Day ND8 reshoot (optional):** only on a sunny day. ND8 on, f/11. See Step 22.
 - **Evening (dusk, today):** no filter, f/8. Light changes during the bracket. That's useful: the drift behaves like scene motion and is the natural demonstration for joint weights (Step 11). Shoot the bracket as quickly as digiCamControl allows, and keep the bookends.
 
 ## Step 4: Capture the time-budget experiment (off-label)
@@ -374,11 +392,17 @@ If the night evaluation scene already has shadows only a few DN above black at 3
 ## Step 6: Loading and calibration
 
 0. Write `images/<set>/set.yaml` for every set captured so far (Step 0 format). Every script from here on takes `--set <name>`.
-1. `hdr/io.py`: load each NEF as a float32 RGGB mosaic (`raw_image_visible`, cropped to RGGB alignment as in Project 2), and build a frame table from EXIF: file, nominal t, ISO, f-number, focal length, `black_level_per_channel`, `white_level`, NEF compression. **Assert** ISO = 100, black = 0, constant f-number and focal length within a bracket, and f-number = the `aperture` in `set.yaml`. That last check catches a mislabeled folder tomorrow.
+1. `hdr/io.py`: load each NEF as a float32 RGGB mosaic (`raw_image_visible`, cropped to RGGB alignment as in Project 2), and build a frame table from EXIF: file, nominal t, ISO, f-number, focal length, `black_level_per_channel`, `white_level`, NEF compression. **Assert** ISO = 100, black = 0, constant f-number and focal length within a bracket, and f-number = the `aperture` in `set.yaml`. That last check catches a mislabeled folder.
 2. `hdr/calib.py`:
    - **Empirical saturation `S_emp` per channel** (1.7). Save it to `validation/saturation.json` with a histogram figure.
    - **Defect mask** = the Project 1 defect map OR hot pixels from the lens-cap darks (above 32 DN, matching Project 1's threshold). Masked sites get weight 0 in every frame and are filled by the demosaic's neighbors.
 3. Lens shading: it's multiplicative and identical in every frame, so it doesn't affect the merge. Apply the Project 1 shading correction once after merging, or leave it out and say so.
+
+**Done (Dec 9).** As built:
+- `io.load_bracket(config, role)`: (N, 4020, 6036) float32 RGGB with the EXIF assertions. `io.load_mosaic(path)`: one frame, black-level assertion only, no ExifTool, for pixel-only steps.
+- `calib.py`: `empirical_saturation` / `saturation_from_frames` (pile-up per channel, most-clipped frame wins), `clip_mask` / `saturation_map` (per-channel thresholds), `defect_mask` (Project 1 OR hot in **every** dark), `defect_summary`.
+- `scripts/run_calib.py` writes `validation/saturation.json` (plus a cross-check on the demo sets) and `validation/defect_mask.npz` / `.json`. `tests/test_calib.py`: 5 passing.
+- **Results:** saturation R 16383, Gr 16199, Gb 16199, B 16383 DN. Defects: 16,567 hot in both 30 s darks + 2 more from Project 1 = 16,569 (0.07%). Another 17,495 sites exceed 32 DN in only one dark and are not masked. The hot pixels are spread evenly (not glow), repeat between darks (correlation 0.991), and sit on a 1 DN median background with a faint 2–3 DN edge gradient. Most likely cause: the darks came at the end of 30 minutes of long exposures, so the sensor was warm. Count vs threshold: 5,609 at 64 DN, 2,343 at 128 DN, 54 at 256 DN. Median excess 46 DN at 30 s (about 1.5 DN/s), which matters only in the darkest regions, so mask at 32 DN.
 
 ## Step 7: Alignment
 
@@ -400,6 +424,22 @@ If the night evaluation scene already has shadows only a few DN above black at 3
 3. Table: nominal t, estimated t, % difference, and the power-of-two hypothesis. Use the estimated times everywhere after this, **including for the reference stacks** (match each stack to the bracket frame at the same nominal setting, and confirm with the frame ratio that they match).
 
 **Shutter times vs. effective exposures (daylight sets):** under changing daylight, the ratio-of-sums estimate measures the *effective* exposure of each frame (shutter time × light level at that moment), not the shutter time. That's what the merge needs, because it absorbs light drift that is uniform across the frame. But it isn't a shutter calibration. **Measure the shutter times on the night set only** (steady lamps) and report them from there. In the day and evening sets, the estimated effective exposure divided by the night-measured shutter time is the light-drift curve; plot it against the bookends. The correction assumes the drift is the same everywhere in the frame. That holds for daylight-only regions, but not where lamplight and daylight mix, so mixed regions keep some residual error (show a crop if visible).
+
+**Light dips (eval session, found Dec 9):** 11 frames are uniformly dimmer than their stack. They're listed under `dim:` in `set.yaml`, with gains in `rename_map.csv`.
+
+| Stack | Dip |
+|---|---|
+| 4 s | −6% (6 of 23 frames) |
+| 30 s | −4% (3 of 20) |
+| 1/4 s | two levels about 2% apart |
+| Bracket B | 4 s and 30 s frames |
+| Moving | one frame |
+
+The ratio is the same in every image block and in R, G and B (spread < 0.5%), so it's a global change. Its depth depends on exposure length, which points to dimming episodes lasting several seconds (an LED driver, or another load on the circuit) rather than aperture flicker. Handling:
+- **Reference stacks:** scale each frame by `1/gain` (gain = frame mean / stack median over unclipped sites) before averaging, or drop the `dim:` frames. Both leave at least 17 frames per stack.
+- **Noise model (Step 9):** normalize gains before computing temporal variance, or the dips appear as a fake `q·μ²` term.
+- **Merges:** nothing extra. The per-frame effective exposure absorbs a uniform gain.
+- **Bookends:** the eval set's bookend 1 is 5% low (warm-up or a dip); bookends 2–4 agree within 0.6%.
 
 **Drift and jitter:**
 - Bookend drift per set: ratio − 1.
@@ -529,7 +569,7 @@ For a burst of n equal frames this reduces to `Φ T / sqrt(Φ T + n σ_r²)` wit
 
 ## Step 18: Generalization to the day and evening sets
 
-Run the frozen pipeline (M3, the shipped tone map, and `validation/operating_point.json`) on each demonstration set with `python -m hdr` / `scripts/reproduce.py --set <name>`. Show the tone-mapped outputs, the `Var[M]` predicted SNR maps, M1 vs. M2 crops for the evening set, and the moving-object bracket from Step 2. There's no reference for these sets; say so and lean on the predicted noise maps. Until tomorrow, the day figures come from `day_f22`; Step 22 swaps them over.
+Run the frozen pipeline (M3, the shipped tone map, and `validation/operating_point.json`) on each demonstration set with `python -m hdr` / `scripts/reproduce.py --set <name>`. Show the tone-mapped outputs, the `Var[M]` predicted SNR maps, M1 vs. M2 crops for the evening set, and the moving-object bracket from Step 2. There's no reference for these sets; say so and lean on the predicted noise maps. Demo sets: `bracket_01_cloudy_day` (day, with 17% light drift, a good test of the effective-exposure correction) and `bracket_02_night` (more than 17 stops, with a bulb clipped in every frame). Add `day_nd8` and `evening` only if they get shot.
 
 ## Step 19: Command-line tool and timing
 
@@ -563,10 +603,10 @@ Run the frozen pipeline (M3, the shipped tone map, and `validation/operating_poi
 9. Joint vs. per-channel crops
 10. Tone mapping comparison, ship decision, Mertens comparison
 11. Time-budget figure, verdict and photon-count map
-12. Day (ND8) and evening results, plus the f/22 vs. ND8 comparison
+12. Demo-set results (`bracket_01_cloudy_day`, `bracket_02_night`; ND8 and evening if shot)
 13. Timing table with the slowest stage named
 
-**Three failure crops:** (1) a local tone-map halo at the window frame, (2) the moving-object ghost (M1 false color vs. M2 neutral ghost), (3) a highlight clipped in every frame (the sunlit view in `day_f22`, or a bare bulb at night), shown with its flag mask.
+**Three failure crops:** (1) a local tone-map halo at the window frame, (2) the moving-object ghost (M1 false color vs. M2 neutral ghost), (3) a highlight clipped in every frame (the bulb in `bracket_02_night`, clipped even at 1/60 s), shown with its flag mask.
 
 **Fabrication paragraph** (what the pipeline can invent, and how you checked):
 - The merge can average moving objects into ghosts (shown).
@@ -587,21 +627,23 @@ Run the frozen pipeline (M3, the shipped tone map, and `validation/operating_poi
 - Resume line.
 - A final single PDF: report + statement + repo URL. Check that the repo is public and that the URL works logged out.
 
-## Step 22: Tomorrow, the ND8 day reshoot and rerun
+## Step 22 (optional): ND8 day reshoot and rerun
 
-By now the pipeline is frozen and tested. Tomorrow is capture plus one command.
+**Status:** optional since Dec 9. The rainy-day set at f/8 is unclipped at 1/60 s, so nothing in the report depends on this. Do it only on a sunny day, for a higher-contrast day set.
+
+By now the pipeline is frozen and tested. This is capture plus one command.
 
 1. **Before shooting:** screw on the ND8 and look through live view for an X-shaped pattern or a strong color cast. A fixed ND shouldn't have either; if it does, note it. Clean the filter.
 2. **Shoot** per Steps 1 and 3: same tripod position (tape marks), same focal length (taped), f/11, ISO 100, shortest frame 1/60 s. Check that the brightest region is unclipped at 1/60. Bookend, bracket, bookend. Run the Step 5 checks before packing up.
 3. **Capture log:** `images/day_nd8/capture_log.md`, with the filter brand and model.
-4. **Config:** copy `images/day_f22/set.yaml` to `images/day_nd8/set.yaml`, then change `name`, `folder`, `aperture: 11`, `filter: ND8`, and the `frames` lists. Keep the crop boxes if the composition matches; check one crop by eye. Point `wb_patch` at the daylight gray card (below).
+4. **Config:** copy `images/bracket_01_cloudy_day/set.yaml` to `images/day_nd8/set.yaml`, then change `name`, `folder`, `aperture: 11`, `filter: ND8`, and the `frames` lists. Keep the crop boxes if the composition matches; check one crop by eye. Point `wb_patch` at the daylight gray card (below).
 
-**Gray cards (arriving tomorrow).**
+**Gray cards.**
 - **White balance:** put one card in the scene, lit by daylight near the window, and use it as `wb_patch`. This replaces the Daylight preset for the day set and corrects any ND color cast automatically.
 - **The mixed-light problem, measured:** if you have two cards, put the second one under lamplight deeper in the room. The difference in chromaticity between the two cards in the radiance map (for example the R/G and B/G ratios, or the angle between them) shows that no single white balance is correct for the scene. One number and one sentence for the Step 14 decision.
 - **ND8 check:** before the bracket, shoot the card twice at the same aperture: without the filter at a short time (daylight doesn't flicker, so shorter than 1/60 is fine here) and with the filter 3 stops longer. The ratio of the card's mean per channel, after dividing by the estimated times, gives the filter's actual strength in stops and its per-channel transmission. You learn whether an ND8 is really 3.0 stops and whether it's neutral, and it gives you a measured line for the capture log.
 - **Tonight:** use a sheet of white printer paper as the neutral patch for the night and evening sets. Under lamps that's fine. In daylight, the paper's optical brighteners fluoresce slightly blue, which is another reason to use the card for the day set.
 5. **Run:** `uv run python scripts/reproduce.py --set day_nd8`. Shutter-time estimation, alignment, merge, tone map and figures all rerun from the data; the operating point stays frozen. The f-number assertion catches a mislabeled folder.
-6. **The f/22 vs. ND8 figure:** the same crops from both sets, with three numbers: the fraction of clipped sites in the shortest frame, sharpness (for example mean gradient magnitude on the same textured crop), and the median predicted SNR from `Var[M]`. One sentence each on what the stand-in got wrong.
-7. **Update the report:** point the day figures at `day_nd8`, keep `day_f22` as the comparison, and rerun `pytest` and the smoke test.
-8. **If the filter doesn't arrive or the weather is bad:** ship with `day_f22`, say that clipped highlights were flagged, and nothing else changes. The headline numbers never depended on the day set.
+6. **The rainy (f/8) vs. sunny ND8 figure** (only if same tripod position): the same crops from both sets, with three numbers: the fraction of clipped sites in the shortest frame, sharpness (for example mean gradient magnitude on the same textured crop), and the median predicted SNR from `Var[M]`. One sentence on what the extra contrast changes.
+7. **Update the report:** add `day_nd8` as a demo set next to `bracket_01_cloudy_day`, and rerun `pytest` and the smoke test.
+8. **If the filter doesn't arrive or the weather is bad:** ship with `bracket_01_cloudy_day`. Nothing else changes; the headline numbers never depended on the day set.

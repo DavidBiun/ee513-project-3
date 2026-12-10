@@ -26,37 +26,52 @@
     \item \textbf{Merge on the raw CFA mosaic, then demosaic once} with Project~2 Malvar--He--Cutler. Rejected merging after demosaic, so the metric does not depend on interpolation.
     \item \textbf{Global tone map = extended Reinhard; local = Durand--Dorsey.} Which one ships waits on the crops. Rejected a tuned Mertens fusion as the radiance baseline.
     \item \textbf{Mertens = OpenCV defaults, display space only.} It does not produce radiance, so $e(p)$ cannot score it.
-    \item \textbf{Evaluation scene = the night set.} Headline numbers come from it. Day and evening are demonstrations. Today's day set is an f/22 stand-in; the ND8 reshoot is f/11. The stand-in is never used for headline numbers.
-    \item \textbf{Shutter times estimated from the data.} EXIF is the starting guess and the M3e row. Rejected nominal times as the merge's time base.
+    \item \textbf{Evaluation scene = \texttt{bracket\_03\_night\_eval}} (lamps only, blackout curtains, one untouched setup): bracket~A (tune), bracket~B (test), 1/60, 1/4, 4 and 30\,s reference stacks, moving-object bracket, two 30\,s darks. Headline numbers come only from it. \texttt{bracket\_01\_cloudy\_day} (f/8, rainy, 1/3-stop) and \texttt{bracket\_02\_night} (1/3-stop, no references) are demonstrations. Rejected the planned f/22 stand-in: the rainy day stays unclipped at f/8, 1/60\,s. The ND8 reshoot is optional.
+    \item \textbf{Per-channel saturation from the histogram pile-up}, not the metadata white level or the frame maximum: R and B saturate at 16383\,DN, Gr and Gb at 16199\,DN. A single 16383 threshold would pass saturated green as valid and turn blown highlights magenta.
+    \item \textbf{Defect mask = Project~1 map OR sites above 32\,DN in \emph{both} 30\,s lens-cap darks.} Rejected a single-dark test: 17\,495 further sites exceed 32\,DN in only one dark. Masked sites get weight 0 in every frame and are filled by the demosaic.
+    \item \textbf{Shutter times measured on the night set only.} In daylight sets the ratio estimate gives the \emph{effective} exposure (time $\times$ light), which absorbs uniform drift. EXIF is the starting guess and the M3e row.
+    \item \textbf{Light dips are corrected, not reshot.} Per-frame gain is normalized before averaging reference stacks and before the noise-model fit. The merge's effective-exposure estimate absorbs it. Rejected a reshoot: the dips are uniform across the frame and colour-neutral.
     \item \textbf{No ghost removal.} The moving-object bracket is a documented failure, with and without joint weights.
-    \item \textbf{One \texttt{set.yaml} per set.} Nothing scene-specific is hard-coded.
+    \item \textbf{One \texttt{set.yaml} per set}, files renamed \texttt{<role>\_t<ms>\_<shutter>\_<DSC>} with a \texttt{rename\_map.csv}. Nothing scene-specific is hard-coded.
 \end{itemize}
 
 \section{How I checked the results}
 \begin{itemize}
-    \item \textbf{Tests:} synthetic recovery, optimal vs hat, joint false color, exposure-time estimator, selection bias, tone-map sanity, time-budget prediction, config aperture, sample smoke. Not run yet.
+    \item \textbf{Loading:} \texttt{io.load\_bracket} asserts ISO 100, black level $[0,0,0,0]$, constant f-number and focal length, and the f-number in \texttt{set.yaml}. A deliberate aperture mismatch raises. Bracket~A loads as $(12, 4020, 6036)$ float32. NEF compression is \emph{Lossy (type~2)}: codes near the top are 5\,DN apart, far below shot noise ($\approx$85\,DN).
+    \item \textbf{Saturation:} levels from bracket~A frames $\geq$8\,s; the same detector on the two demo sets gives Gr/Gb 16209--16214\,DN (a 15\,DN session-to-session spread, about 14\,DN of clip threshold at $0.9\,S$).
+    \item \textbf{Defects:} 16\,567 hot in both darks, 6 of Project~1's 8 among them, 16\,569 in the union (0.07\,\%). They are spread evenly across the frame (300--430 per $1/48$ block), repeat between darks (correlation 0.991 at those sites), and sit on a clean background (median 1\,DN, 2--3\,DN edge gradient). Count vs threshold: 5\,609 at 64\,DN, 2\,343 at 128, 54 at 256.
+    \item \textbf{Bookends (1\,s):} eval set, bookends 2--4 within 0.6\,\%; day set 1.000, 0.923, 0.825, 0.865 (rainy light); night demo, bookends 2--4 within 0.25\,\%.
+    \item \textbf{Tests:} \texttt{test\_calib} (5) passes: per-channel levels, unclipped frame raises, most-clipped frame wins, a green site at 16199 caught by its own level but missed at 16383, hot pixel needs every dark. Still to run: synthetic recovery, optimal vs hat, joint false colour, exposure-time estimator, selection bias, tone map, time-budget prediction, sample smoke.
     \item Linearity intercepts: ---
-    \item Shutter-time table (nominal vs estimated), bookend drift, flicker jitter: ---
+    \item Shutter-time table (nominal vs estimated), flicker jitter: ---
     \item Noise-model agreement with Project~1 ($K$, read noise): ---
     \item Predicted vs measured SNR on bracket~B: ---
-    \item Reference residual noise (short / mid / long stacks): ---
+    \item Reference residual noise (1/60, 1/4, 4, 30\,s stacks): ---
 \end{itemize}
 
 \section{Failure modes I actually found}
 \begin{itemize}
-    \item None logged yet. The three crops to extract: a local tone-map halo, the moving-object ghost (false color vs neutral), and a highlight clipped in every frame.
+    \item \textbf{Green saturates below the metadata white level} (16199 vs 16383\,DN). Caught before any merge.
+    \item \textbf{Uniform light dips in the eval session:} 11 frames are dimmer, by the same ratio in every image block and in R, G and B (5.8--6.0\,\% spread $<$0.5\,\%). Depth depends on exposure length: about 6\,\% at 4\,s, 4\,\% at 30\,s, 2\,\% at 1/4\,s, consistent with a dimming episode of several seconds (lamp driver or another load on the circuit), not aperture flicker.
+    \item \textbf{Warm pixels after a long session:} 16\,567 sites against Project~1's 8. The darks were shot at the end of 30 minutes of long exposures, so the sensor was warm. The median excess is 46\,DN at 30\,s ($\approx$1.5\,DN/s), which matters only in the darkest regions, where 30\,s frames carry the most weight.
+    \item \textbf{Lamp warm-up:} the first bookend is about 5\,\% low in both night sessions.
+    \item \textbf{Rainy daylight drift:} up to 17\,\% within two minutes of the day bracket.
+    \item Still to extract: a local tone-map halo, the moving-object ghost (false colour vs neutral), and a highlight clipped in every frame (the bulb in \texttt{bracket\_02\_night}, above $10^6$\,DN/s).
 \end{itemize}
 
 \section{What I am still unsure about}
 \begin{itemize}
     \item Whether $K$ from the new stacks will agree with $0.4423\pm0.030$ closely enough to keep the Project~1 constants.
-    \item How large the 1/60\,s lamp flicker is, and whether the floor exposure has to move to 1/30\,s.
+    \item How large the 1/60\,s lamp flicker is in lamp-lit regions, and whether the floor exposure has to move to 1/30\,s.
+    \item What causes the light dips, and whether gain normalization leaves any residual in the reference stacks.
+    \item Whether the green saturation level drifts with temperature as well as between sessions.
     \item Whether the local operator's halos are worse than the global operator's flat midtones.
-    \item Whether the ND8 is actually 3.0\,stops and neutral. That measurement waits on the filter.
+    \item Whether the ND8 is actually 3.0\,stops and neutral, if the reshoot happens.
 \end{itemize}
 
 \section{AI tools used, and what for}
 \begin{itemize}
+    \item \textbf{Claude (Anthropic):} construction guide and capture plan; checks of each capture (EXIF consistency, clipping, bookend drift, the light-dip and warm-pixel diagnoses); renaming files and writing \texttt{set.yaml} and capture logs; \texttt{hdr/calib.py}, \texttt{scripts/run\_calib.py}, \texttt{tests/test\_calib.py}, \texttt{io.load\_mosaic}. Checked by the unit tests, by re-deriving the saturation levels from raw histograms, and by the spatial and repeatability checks on the hot pixels.
     \item ---
 \end{itemize}
 

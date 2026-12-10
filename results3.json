@@ -1,0 +1,70 @@
+{
+  "_README": "EE 513 Project 3. Copy this file to results3.json and replace every null with a measurement. Each [value, uncertainty] pair is mean and sample std. Use null for anything not yet measured. Do not delete keys.",
+
+  "camera": "Nikon D5200",
+  "iso": 100,
+  "evaluation_set": "bracket_03_night_eval",
+  "tune_bracket": "bracket_A",
+  "test_bracket": "bracket_B",
+  "project1_repository_url": null,
+  "project2_repository_url": null,
+
+  "operating_point_lo_dn": null,
+  "operating_point_hi_fraction": null,
+  "operating_point_path": "validation/operating_point.json",
+
+  "conversion_gain_dn_per_e": [0.4423, 0.03],
+  "read_noise_dn": [1.01, null],
+  "noise_model_decision": null,
+
+  "_comment_calibration": "Step 6. Saturation from the histogram pile-up per Bayer channel (validation/saturation.json). Defect mask = Project 1 map OR > threshold in every lens-cap dark (validation/defect_mask.npz, .json).",
+  "nef_compression": "Lossy (type 2)",
+  "saturation_dn": {"R": 16383, "Gr": 16199, "Gb": 16199, "B": 16383},
+  "saturation_metadata_white_level_dn": 16383,
+  "saturation_green_spread_across_sets_dn": 15,
+  "saturation_path": "validation/saturation.json",
+  "defect_threshold_dn": 32,
+  "defect_dark_exposure_s": 30,
+  "defect_project1_count": 8,
+  "defect_hot_in_all_darks": 16567,
+  "defect_hot_in_one_dark_only": 17495,
+  "defect_overlap_with_project1": 6,
+  "defect_mask_count": 16569,
+  "defect_mask_fraction": 0.000683,
+  "defect_mask_path": "validation/defect_mask.npz",
+
+  "_comment_capture": "Bookend ratios are 1 s frames relative to the median bookend (eval) or the first bookend (day). Light dips: frames uniformly dimmer than their stack median; corrected by per-frame gain.",
+  "bookend_ratios_eval": [0.9503, 1.0022, 1.0035, 0.9978],
+  "bookend_ratios_day": [1.0, 0.923, 0.825, 0.865],
+  "light_dip_frames_eval": 11,
+  "light_dip_depth_eval": {"1/4 s": 0.02, "4 s": 0.06, "30 s": 0.04},
+
+  "reference_residual_relative_short": null,
+  "reference_residual_relative_mid": null,
+  "reference_residual_relative_long": null,
+
+  "_comment_error": "Noise-corrected relative RMS error e(p) on bracket B, mean and std over patches. [value, uncertainty].",
+  "error_B1_single": [null, null],
+  "error_B2_oracle": [null, null],
+  "error_B3_equal": [null, null],
+  "error_M1_hat_per_channel": [null, null],
+  "error_M2_hat_joint": [null, null],
+  "error_M3_optimal_joint": [null, null],
+  "error_M3e_exif_times": [null, null],
+
+  "dynamic_range_stops_single_snr1": null,
+  "dynamic_range_stops_merge_snr1": null,
+  "dynamic_range_stops_merge_snr10": null,
+  "dynamic_range_single_frame_project1_stops": 14.0,
+
+  "shutter_table": null,
+  "alignment_max_shift_px": null,
+
+  "latency_image_size_px": [6036, 4020],
+  "latency_n_frames": null,
+  "latency_hardware": "AMD Ryzen 9 5900XT, CPU only",
+  "latency_full_pipeline_ms": [null, null],
+  "latency_crop_1024_ms": [null, null],
+  "slowest_stage_name": null,
+  "slowest_stage_ms": [null, null]
+}
