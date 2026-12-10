@@ -2,7 +2,7 @@
 
 David R. Biun, EE 513. Revised from the Nov 24 proposal. Updated Dec 9 (evening) with the captures as shot and the Step 6 calibration results.
 
-**Status (Dec 10):** Steps 0, 6–16, 18–21 done (demo set realigned Dec 10); **Step 17 skipped** (budget not shot). **Shipped tone map: Durand (local)** — decided on `bracket_02_night` (k = 0.66; `lamp_edge` / `aquarium` keep detail, no artefact halo). Day set omitted for time. CLI default `--tonemap local`. Evening / ND8 not shot.
+**Status (Dec 10):** Steps 0, 6–16, 13b, 18–21 done; **Step 17 skipped**. **Shipped tone map: Durand (local).** Step 13b: paired M3−M1 is a tie (−0.011 ± 0.008 pp); A−B repeatability checks the noise model over 6.3 stops (11–904 DN/s). Day set omitted. Evening / ND8 not shot.
 
 ---
 
@@ -638,8 +638,14 @@ Score every method on patches against the reference stacks, tune `lo`/`hi` on br
 - **Unwarped check** on the four flattest windows (no interpolation, f = 1): measured scatter 0.50, 0.41, 0.68, 0.50 % vs predicted 0.46, 0.40, 0.65, 0.48 %: the noise model predicts the merge's noise within 2–7 %. This is the cleanest validation of ambition 1.
 
 7. **SNR curve** (`eval_snr.png`): B1 measured lies on its prediction; M3 lies between its predictions with and without warp smoothing up to about 200 DN/s, then flattens at the drift floor. Right panel: per-patch bias and scatter.
-8. **Dynamic range, predicted** (noise model, no warp smoothing, `lo` = 0 at the shadow end): B1 (1 s frame) **13.7** stops at SNR = 1, 8.4 at SNR = 10 (Project 1 measured 14.0); M3 **25.0** / **20.2** stops. Not measured: the patches span 26–996 DN/s.
+8. **Dynamic range, predicted** (noise model, no warp smoothing, `lo` = 0 at the shadow end): B1 (1 s frame) **13.7** stops at SNR = 1, 8.4 at SNR = 10 (Project 1 measured 14.0); M3 **25.0** / **20.2** stops. Not measured on the patches alone: they span 26–996 DN/s.
 9. Outputs: `validation/eval.json`, `eval_snr.png`, frozen `operating_point.json`, `results3.json` (+ template), `decision.tex`. Caches in `validation/eval_cache/` (git-ignored): the four warped references, `light_and_change.npz` (rebuilt when the change threshold changes), and the bracket crops (rebuilt when the patch windows change). `test_evaluate` (9) passes.
+
+### Step 13b: measured A−B noise and paired M3 − M1 — done
+
+**Part B (paired).** `run_eval.py` now writes `per_patch` for every method. `scripts/paired_eval.py` → `validation/paired_eval.json` + `.png`. On bracket B, **M3 − M1 = −0.011 ± 0.008 pp** (95 % CI [−0.027, +0.006], Wilcoxon p = 0.27): a **tie**, as predicted (sitewise M3/M1 SNR median ≈ 1). M3e − M3 = **+2.29 pp** [1.91, 2.68]; M1 − B3 = −0.68 pp; M3 − B1 = −3.11 pp.
+
+**Part A (repeatability).** Full-res merge of bracket B in `validation/eval_cache/merge_v3_bracket_B/` (does not overwrite A's `merge_v3.*`). `scripts/run_repeatability.py` → `validation/repeatability.json` + `repeatability_snr.png`. On flat sites (relative gradient < 4 % **and** local Gr std/mean < 2 % over 8×8 — pixel-wise texture alone left edge leakage), high-passed d (σ = 8 plane px): M3 measured/predicted (with warp factor f) ratio **1.23–1.81** (median 1.47) on bins with snr_pred < 100; the same bins vs no-f prediction are **0.83–1.22** (measured sits between the two, as the Step 13 SNR curve). B1 within 0.8–1.25. Range **11–904 DN/s** (**6.3 ± 0.28 stops**). Darkest kept SNR ≈ 38 (scene not dark enough for SNR 1); raw-d drift floor SNR ≈ 138. Accumulation with f = 1 matches `M3_variance` (median rel 0). Tests: `test_paired_eval`, `test_repeatability`.
 
 **What changed in the review:** per-plane patch selection on relative gradient; change mask; per-bracket light-level gain from the 1 s frames; e(p) split into bias and scatter; B1 on the 1 s frame for both brackets; adjacent-pair cross-check per plane (offset, not mean |err|); tuning rule; dynamic range without warp smoothing and no "measured" DR; results file updated key by key instead of rewritten.
 

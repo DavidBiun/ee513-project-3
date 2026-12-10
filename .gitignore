@@ -46,3 +46,6 @@ validation/wb_check/
 
 # Step 14+ renders (radiance maps, PNGs): regenerable
 outputs/
+
+# Arhival construction files
+development/

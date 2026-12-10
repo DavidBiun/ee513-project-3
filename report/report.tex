@@ -84,34 +84,50 @@ Temporal PTC on the 1/4 and 4\,s stacks: free-$K$ fit $0.433\pm0.026$; \textbf{k
 
 \section{Ablation}
 
-Noise-corrected relative RMS error $e(p)$, mean $\pm$ sample std over 14 plane-patches on bracket~B. Frozen operating point: \texttt{lo}$=10$\,DN, \texttt{hi}$=0.85\,S$.
+Noise-corrected relative RMS error $e(p)$, mean $\pm$ sample std over 14 plane-patches on bracket~B. Frozen operating point: \texttt{lo}$=10$\,DN, \texttt{hi}$=0.85\,S$. The unpaired spread is mostly shared patch-to-patch variation; the right column is the paired difference vs M3 (pp, 95\,\% CI). M3 vs M1 is a tie (CI contains 0), as the sitewise predicted SNR ratio already said.
 
 \begin{center}
-\begin{tabular}{llc}
+\begin{tabular}{llcc}
 \toprule
-Method & Role & $e(p)$ \\
+Method & Role & $e(p)$ & paired vs M3 (pp) \\
 \midrule
-B1 & single metered frame & $3.80\pm2.58$\,\% \\
-B2 & per-patch best frame & $1.92\pm1.78$\,\% \\
-B3 & equal-weight merge & $1.38\pm0.22$\,\% \\
-M1 & hat, per-channel clip & $0.70\pm0.29$\,\% \\
-M2 & hat, joint clip & $0.75\pm0.31$\,\% \\
-M3 & noise-optimal (shipped) & $\mathbf{0.69\pm0.29}$\,\% \\
-M3j & M3, joint blocks & $0.75\pm0.32$\,\% \\
-M3e & M3 with EXIF times & $2.99\pm0.67$\,\% \\
+B1 & single metered frame & $3.80\pm2.58$\,\% & $-3.11$ $[-4.44,-1.78]$ \\
+B2 & per-patch best frame & $1.92\pm1.78$\,\% & --- \\
+B3 & equal-weight merge & $1.38\pm0.22$\,\% & (M1$-$B3) $-0.68$ $[-0.75,-0.61]$ \\
+M1 & hat, per-channel clip & $0.70\pm0.29$\,\% & $-0.011$ $[-0.027,+0.006]$ \\
+M2 & hat, joint clip & $0.75\pm0.31$\,\% & --- \\
+M3 & noise-optimal (shipped) & $\mathbf{0.69\pm0.29}$\,\% & --- \\
+M3j & M3, joint blocks & $0.75\pm0.32$\,\% & $-0.054$ $[-0.119,+0.012]$ \\
+M3e & M3 with EXIF times & $2.99\pm0.67$\,\% & $+2.29$ $[+1.91,+2.68]$ \\
 \bottomrule
 \end{tabular}
 \end{center}
 
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\linewidth]{paired_eval.png}
+\caption{Per-patch M1$\to$M3 slope plot and paired differences with 95\,\% CI.}
+\label{fig:paired}
+\end{figure}
+
 \section{SNR and dynamic range}
 
 Predicted DR (SNR\,1): single 13.7 stops, M3 25.0 stops; at SNR\,10, M3 20.2 stops. Project~1 single-frame floor 14.0 stops. Figure: \texttt{validation/eval\_snr.png}.
+
+\textbf{A$-$B repeatability (precision, no reference).} Differencing independent merges of brackets A and B, binned by their average radiance on flat sites, measures merge noise from 11 to 904\,DN/s (6.3 stops). Bias common to A and B cancels, so this is not accuracy. After a high-pass that removes light-pattern drift, the measured variance sits between the with-warp-factor and no-warp predictions (ratio to with-$f$: 1.23--1.81; to no-$f$: 0.83--1.22) wherever predicted SNR $<100$; B1 matches within 0.8--1.25. Raw $d$ levels off near SNR $\approx138$ (drift floor). The darkest kept content still has measured SNR $\approx38$, so SNR\,1 is not reached on this scene; the model, checked over those 6.3 stops, predicts the 25.0-stop DR above.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.92\linewidth]{eval_snr.png}
 \caption{Measured SNR for each method, with the noise-model prediction.}
 \label{fig:snr}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\linewidth]{repeatability_snr.png}
+\caption{A$-$B repeatability: measured vs predicted SNR, and variance ratio.}
+\label{fig:repeat}
 \end{figure}
 
 \section{Joint clipping}
