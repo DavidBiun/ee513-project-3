@@ -13,9 +13,22 @@
   "operating_point_hi_fraction": null,
   "operating_point_path": "validation/operating_point.json",
 
-  "conversion_gain_dn_per_e": [0.4423, 0.03],
-  "read_noise_dn": [1.01, null],
+  "conversion_gain_dn_per_e": [
+    0.4423,
+    0.03
+  ],
+  "read_noise_dn": [
+    1.01,
+    null
+  ],
   "noise_model_decision": null,
+  "_comment_noise_model": "Step 9. Temporal PTC on the reference stacks; q held at the Step 8 jitter²; K = [value, systematic]. Decision: keep Project 1 if K agrees.",
+  "noise_model_K": null,
+  "noise_model_K_per_stack": null,
+  "noise_model_K_per_channel": null,
+  "noise_model_q_fixed_jitter_pct": null,
+  "noise_model_dropped_dip_frames": null,
+  "noise_model_path": "validation/noise_model.json",
 
   "_comment_calibration": "Step 6. Saturation from the histogram pile-up per Bayer channel (validation/saturation.json). Defect mask = Project 1 map OR > threshold in every lens-cap dark (validation/defect_mask.npz, .json).",
   "nef_compression": null,
@@ -33,9 +46,12 @@
   "defect_mask_fraction": null,
   "defect_mask_path": "validation/defect_mask.npz",
 
-  "_comment_capture": "Bookend ratios are 1 s frames relative to the median bookend (eval) or the first bookend (day). Light dips: frames uniformly dimmer than their stack median; corrected by per-frame gain.",
+  "_comment_capture": "Bookend ratios: 1 s bookends over one common mask (sites below 0.7*S in every bookend of the set, outside the defect mask), relative to the median bookend (night sets) or the first (day). A per-frame mask had pulled the day ratios toward 1. Eval bookends 2-4 span 0.83% (target 0.5%); the per-frame effective exposures absorb it. Light dips: frames uniformly dimmer than their stack median; corrected by per-frame gain.",
   "bookend_ratios_eval": null,
   "bookend_ratios_day": null,
+  "bookend_ratios_night_demo": null,
+  "bookend_eval_span_2_to_4_pct": null,
+  "bookend_path": "validation/bookend_drift.json",
   "light_dip_frames_eval": null,
   "light_dip_depth_eval": null,
 
@@ -44,20 +60,56 @@
   "reference_residual_relative_long": null,
 
   "_comment_error": "Noise-corrected relative RMS error e(p) on bracket B, mean and std over patches. [value, uncertainty].",
-  "error_B1_single": [null, null],
-  "error_B2_oracle": [null, null],
-  "error_B3_equal": [null, null],
-  "error_M1_hat_per_channel": [null, null],
-  "error_M2_hat_joint": [null, null],
-  "error_M3_optimal_joint": [null, null],
-  "error_M3e_exif_times": [null, null],
+  "error_B1_single": [
+    null,
+    null
+  ],
+  "error_B2_oracle": [
+    null,
+    null
+  ],
+  "error_B3_equal": [
+    null,
+    null
+  ],
+  "error_M1_hat_per_channel": [
+    null,
+    null
+  ],
+  "error_M2_hat_joint": [
+    null,
+    null
+  ],
+  "error_M3_optimal_joint": [
+    null,
+    null
+  ],
+  "error_M3e_exif_times": [
+    null,
+    null
+  ],
 
   "dynamic_range_stops_single_snr1": null,
   "dynamic_range_stops_merge_snr1": null,
   "dynamic_range_stops_merge_snr10": null,
   "dynamic_range_single_frame_project1_stops": 14.0,
+  "_comment_shutter": "Step 8. Frames >= 0.1 s: adjacent-pair ratio of sums on sites with 200 DN < value < 0.7*S in both frames, outside the defect mask, channel ratios weighted by site count, chained and anchored at 1 s on bracket A (blurred 1/4 s dropped; that stop filled from bracket B). Frames < 0.1 s: from the even linearity patches (slopes from the longer frames; sum of means / sum of slopes), flagged low confidence, because only lamp-edge sites overlap there and a sub-pixel shift moved those ratios by 2-4%. Each bracket is merged with its own final times (merge_times_s in the json); bracket B's 4 s and 30 s frames are light dips. Reference stacks: 4 s and 30 s match A; the 1/60 s stack's lamp-site match (-3.3%) is the same registration artifact, so it takes the patch time; the 1/4 s stack, measured against A's 1 s frame on ~400k sites, gives 0.2464 s vs 0.2517 s from B's chain, so that setting is known to about 2%.",
 
   "shutter_table": null,
+  "shutter_anchor_s": null,
+  "shutter_split_s": null,
+  "shutter_max_channel_spread_frac": null,
+  "shutter_B_vs_A_pct": null,
+  "shutter_B_vs_A_max_abs_pct_no_dips": null,
+  "shutter_B_dim_frames": null,
+  "shutter_reference_match": null,
+  "shutter_flicker_jitter_max_pct": null,
+  "shutter_linearity_ratio_times_intercept_dn": null,
+  "shutter_linearity_ratio_times_within_2se": null,
+  "shutter_linearity_final_times_intercept_dn": null,
+  "shutter_linearity_final_times_within_2se": null,
+  "shutter_linearity_final_times_shared_rms": null,
+  "shutter_path": "validation/shutter_times.json",
   "_comment_linearity": "Step 8, linearity only (shutter-time table is still open). Bracket A, blurred 1/4 s frame dropped, warped by the recorded shifts. Eight even 128 px patches per plane (std/mean <= 0.25; the lamp edge fails and its mean does not track time). Means kept where 20 DN < mean < 0.7*S. Both fits weighted by 1/(K*mean + read_var), SEs scaled by the weighted scatter. power_of_two reads 1/60, 1/30, 1/15, 15, 30 s as 1/64, 1/32, 1/16, 16, 32 s: a check of the shutter hypothesis, not the estimate. Black-level claim uses the power-of-two fit; the final intercept test waits for the estimated times.",
   "linearity_role": null,
   "linearity_frames": null,
@@ -89,11 +141,23 @@
   "alignment_edge_error_reduction": null,
   "alignment_path": "validation/alignment.json",
 
-  "latency_image_size_px": [6036, 4020],
+  "latency_image_size_px": [
+    6036,
+    4020
+  ],
   "latency_n_frames": null,
   "latency_hardware": "AMD Ryzen 9 5900XT, CPU only",
-  "latency_full_pipeline_ms": [null, null],
-  "latency_crop_1024_ms": [null, null],
+  "latency_full_pipeline_ms": [
+    null,
+    null
+  ],
+  "latency_crop_1024_ms": [
+    null,
+    null
+  ],
   "slowest_stage_name": null,
-  "slowest_stage_ms": [null, null]
+  "slowest_stage_ms": [
+    null,
+    null
+  ]
 }

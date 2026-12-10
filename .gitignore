@@ -37,3 +37,4 @@ Thumbs.db
 .vscode/
 .idea/
 validation/align_cache/
+validation/noise_cache/

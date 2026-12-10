@@ -146,6 +146,8 @@ frames:
     - ref_t30000ms_30s_k10_DSC_0087.NEF
     - ref_t30000ms_30s_k18_DSC_0095.NEF
     - moving_t02000ms_2s_k05_DSC_0116.NEF
+    - bracketB_t04000ms_4s_DSC_0107.NEF   # B vs A -5.1% (light dip; not in a stack, so no gain in rename_map)
+    - bracketB_t30000ms_30s_DSC_0110.NEF   # B vs A -5.5% (light dip)
   blurred:          # Step 7 blur check (validation/alignment.json): exclude from merges, reference averages and the noise fit; bookends are still fine for gain
     - bookend1_t01000ms_1s_DSC_0001.NEF   # sharpness 0.91 of its exposure group
     - bookend3_t01000ms_1s_DSC_0098.NEF   # sharpness 0.78 of its exposure group

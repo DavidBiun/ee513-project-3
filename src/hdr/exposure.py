@@ -19,11 +19,265 @@ READ_VAR_DN2 = 1.01
 DARK_SPLIT_DN = 60.0
 # Measured pile-up (Step 6). Callers should pass the saturation.json levels.
 DEFAULT_SATURATION = {"R": 16383.0, "Gr": 16199.0, "Gb": 16199.0, "B": 16383.0}
+# Overlap for shutter ratios: well above the black floor, below 0.7 of saturation.
+RATIO_LO_DN = 200.0
+# Nikon's 1-stop labels that sit off the power-of-two scale.
+_POWER_OF_TWO_PAIRS = (
+    (1 / 60, 1 / 64),
+    (1 / 30, 1 / 32),
+    (1 / 15, 1 / 16),
+    (15.0, 16.0),
+    (30.0, 32.0),
+)
 
 
-def estimate_times(stack: np.ndarray, nominal_s: np.ndarray) -> np.ndarray:
+def estimate_times(
+    stack: np.ndarray,
+    nominal_s: np.ndarray,
+    saturation: dict[str, float] | None = None,
+    defect: np.ndarray | None = None,
+    *,
+    lo_dn: float = RATIO_LO_DN,
+    hi_fraction: float = HI_FRACTION,
+    anchor_s: float = 1.0,
+) -> np.ndarray:
     """Relative exposure times from overlap ratios, anchored at the 1 s frame."""
-    raise NotImplementedError("hdr.exposure.estimate_times")
+    return estimate_times_report(
+        stack,
+        nominal_s,
+        saturation=saturation,
+        defect=defect,
+        lo_dn=lo_dn,
+        hi_fraction=hi_fraction,
+        anchor_s=anchor_s,
+    )["estimated_s"]
+
+
+def estimate_times_report(
+    stack: np.ndarray,
+    nominal_s: np.ndarray,
+    saturation: dict[str, float] | None = None,
+    defect: np.ndarray | None = None,
+    *,
+    lo_dn: float = RATIO_LO_DN,
+    hi_fraction: float = HI_FRACTION,
+    anchor_s: float = 1.0,
+) -> dict[str, Any]:
+    """Adjacent-pair ratio-of-sums times, per channel, chained to ``anchor_s``.
+
+    For each adjacent pair, sites that sit between ``lo_dn`` and
+    ``hi_fraction * S`` in both frames (and outside the defect mask) give
+    ``r = Σ x_{i+1} / Σ x_i``. The step ratio is the mean of the four Bayer
+    channel ratios weighted by their site counts, so a channel with a few
+    hundred lamp pixels cannot outvote millions of midtone sites. Relative
+    times are the product of those ratios, scaled so the frame nearest
+    ``anchor_s`` is exactly ``anchor_s``.
+
+    Frames shorter than about 0.1 s overlap their neighbours only on lamp-edge
+    pixels in a dim scene. A sub-pixel misregistration moves those ratios by a
+    few percent, so use :func:`short_times_from_patches` for them.
+    """
+    stack = np.asarray(stack)
+    if stack.ndim != 3 or stack.shape[0] < 2:
+        raise ValueError("stack must be (N, H, W) with N >= 2")
+    nominal = _times(nominal_s, stack.shape[0])
+    levels = _levels(saturation)
+    pairs = []
+    for i in range(stack.shape[0] - 1):
+        per_channel = {}
+        for name, (row, col) in CHANNELS.items():
+            a = stack[i, row::2, col::2]
+            b = stack[i + 1, row::2, col::2]
+            bad = None if defect is None else defect[row::2, col::2]
+            hi = hi_fraction * levels[name]
+            per_channel[name] = _ratio_of_sums(a, b, lo_dn, hi, bad)
+        ratios = np.array([per_channel[name]["ratio"] for name in CHANNELS], dtype=np.float64)
+        counts = np.array([per_channel[name]["n"] for name in CHANNELS], dtype=np.float64)
+        if not np.any(np.isfinite(ratios) & (counts > 0)):
+            raise ValueError(
+                f"pair {i}->{i + 1} (t={nominal[i]:g}s to {nominal[i + 1]:g}s): "
+                "no well-exposed overlap on any channel"
+            )
+        # Weight by the number of sites: a channel with a few hundred lamp pixels
+        # should not outvote millions of midtone sites.
+        weights = np.where(np.isfinite(ratios) & (counts > 0), counts, 0.0)
+        mean_ratio = float(np.sum(weights * ratios) / np.sum(weights))
+        finite = ratios[np.isfinite(ratios) & (counts > 0)]
+        pairs.append(
+            {
+                "i": i,
+                "j": i + 1,
+                "nominal_i": float(nominal[i]),
+                "nominal_j": float(nominal[i + 1]),
+                "ratio": mean_ratio,
+                "ratio_nominal": float(nominal[i + 1] / nominal[i]),
+                "channel_ratios": {name: float(per_channel[name]["ratio"]) for name in CHANNELS},
+                "channel_n": {name: int(per_channel[name]["n"]) for name in CHANNELS},
+                "n_sites": int(weights.sum()),
+                "channel_spread": float(np.max(finite) - np.min(finite)),
+                "channel_spread_frac": float((np.max(finite) - np.min(finite)) / mean_ratio),
+            }
+        )
+
+    # Unanchored chain: t[0] = 1, t[k+1] = t[k] * r_k.
+    unanchored = np.ones(stack.shape[0], dtype=np.float64)
+    for pair in pairs:
+        unanchored[pair["j"]] = unanchored[pair["i"]] * pair["ratio"]
+    anchor = int(np.argmin(np.abs(nominal - anchor_s)))
+    estimated = unanchored * (anchor_s / unanchored[anchor])
+
+    table = []
+    for i, (nom, est) in enumerate(zip(nominal, estimated)):
+        pow2 = power_of_two_time(float(nom))
+        table.append(
+            {
+                "index": i,
+                "nominal_s": float(nom),
+                "estimated_s": float(est),
+                "power_of_two_s": float(pow2),
+                "pct_vs_nominal": float(100.0 * (est / nom - 1.0)),
+                "pct_vs_power_of_two": float(100.0 * (est / pow2 - 1.0)),
+            }
+        )
+    return {
+        "estimated_s": estimated,
+        "nominal_s": nominal,
+        "anchor_index": anchor,
+        "anchor_s": float(anchor_s),
+        "lo_dn": float(lo_dn),
+        "hi_fraction": float(hi_fraction),
+        "pairs": pairs,
+        "table": table,
+        "max_channel_spread_frac": max(pair["channel_spread_frac"] for pair in pairs),
+    }
+
+
+SHORT_SPLIT_S = 0.1  # below this, only lamp-edge sites overlap in the night scene
+
+
+def short_times_from_patches(
+    stack: np.ndarray,
+    times_s: np.ndarray,
+    patches: dict[str, list],
+    saturation: dict[str, float] | None = None,
+    defect: np.ndarray | None = None,
+    *,
+    split_s: float = SHORT_SPLIT_S,
+    lo_dn: float = LO_DN,
+    hi_fraction: float = HI_FRACTION,
+) -> dict[int, dict[str, Any]]:
+    """Times for frames shorter than ``split_s``, from even linearity patches.
+
+    Each patch's slope (DN/s) comes from the noise-weighted origin fit on the frames
+    at or above ``split_s``, with their times as given (the ratio-of-sums estimate).
+    A short frame's time is ``Σ mean / Σ slope`` over the patches whose mean is in
+    range in that frame (a ratio of sums, weighting patches by signal). Even patches
+    are insensitive to the sub-pixel misregistration that moves lamp-edge ratios.
+
+    Returns ``{frame index: {"time_s", "n_patches", "spread_frac"}}``; ``spread_frac``
+    is the relative std of the per-patch times (None for a single patch).
+    """
+    stack = np.asarray(stack)
+    times = _times(times_s, stack.shape[0])
+    long_idx = np.flatnonzero(times >= split_s)
+    short_idx = np.flatnonzero(times < split_s)
+    if long_idx.size < 2:
+        raise ValueError("need at least two frames at or above split_s to fix the slopes")
+    levels = _levels(saturation)
+    fitted = linearity_patches(stack[long_idx], times[long_idx], patches, levels, defect, lo_dn=lo_dn, hi_fraction=hi_fraction)
+    out: dict[int, dict[str, Any]] = {}
+    for k in short_idx:
+        means, slopes = [], []
+        for name, (row, col) in CHANNELS.items():
+            if name not in fitted["channels"]:
+                continue
+            plane = stack[k, row::2, col::2]
+            bad = None if defect is None else np.asarray(defect[row::2, col::2], dtype=bool)
+            hi = hi_fraction * levels[name]
+            for patch in fitted["channels"][name]:
+                slope = patch["origin_slope"]
+                if not slope or patch["n"] < 2:
+                    continue
+                y0, x0, y1, x1 = (int(v) for v in patch["box"])
+                m = _region_mean(plane, bad, y0 // 2, x0 // 2, y1 // 2, x1 // 2)
+                if lo_dn < m < hi:
+                    means.append(m)
+                    slopes.append(slope)
+        if not means:
+            out[int(k)] = {"time_s": None, "n_patches": 0, "spread_frac": None}
+            continue
+        means_a, slopes_a = np.asarray(means), np.asarray(slopes)
+        t_k = float(means_a.sum() / slopes_a.sum())
+        per = means_a / slopes_a
+        spread = float(per.std(ddof=1) / per.mean()) if per.size > 1 else None
+        out[int(k)] = {"time_s": t_k, "n_patches": int(per.size), "spread_frac": spread}
+    return out
+
+
+def power_of_two_time(nominal_s: float) -> float:
+    """The power-of-two reading of a Nikon 1-stop label, or the label itself."""
+    for labeled, actual in _POWER_OF_TWO_PAIRS:
+        if abs(nominal_s - labeled) <= 0.02 * labeled:
+            return actual
+    return float(nominal_s)
+
+
+def frame_ratio(
+    shorter: np.ndarray,
+    longer: np.ndarray,
+    saturation: dict[str, float] | None = None,
+    defect: np.ndarray | None = None,
+    *,
+    lo_dn: float = RATIO_LO_DN,
+    hi_fraction: float = HI_FRACTION,
+) -> dict[str, Any]:
+    """Ratio of sums ``Σ longer / Σ shorter`` over the shared well-exposed sites."""
+    levels = _levels(saturation)
+    per_channel = {}
+    for name, (row, col) in CHANNELS.items():
+        a = shorter[row::2, col::2]
+        b = longer[row::2, col::2]
+        bad = None if defect is None else defect[row::2, col::2]
+        hi = hi_fraction * levels[name]
+        per_channel[name] = _ratio_of_sums(a, b, lo_dn, hi, bad)
+    ratios = np.array([per_channel[name]["ratio"] for name in CHANNELS], dtype=np.float64)
+    counts = np.array([per_channel[name]["n"] for name in CHANNELS], dtype=np.float64)
+    weights = np.where(np.isfinite(ratios) & (counts > 0), counts, 0.0)
+    if weights.sum() == 0:
+        return {
+            "ratio": float("nan"),
+            "channel_ratios": {name: float(per_channel[name]["ratio"]) for name in CHANNELS},
+            "channel_n": {name: int(per_channel[name]["n"]) for name in CHANNELS},
+            "channel_spread_frac": float("nan"),
+        }
+    mean_ratio = float(np.sum(weights * ratios) / np.sum(weights))
+    finite = ratios[weights > 0]
+    return {
+        "ratio": mean_ratio,
+        "channel_ratios": {name: float(per_channel[name]["ratio"]) for name in CHANNELS},
+        "channel_n": {name: int(per_channel[name]["n"]) for name in CHANNELS},
+        "channel_spread_frac": float((np.max(finite) - np.min(finite)) / mean_ratio),
+    }
+
+
+def _ratio_of_sums(
+    shorter: np.ndarray,
+    longer: np.ndarray,
+    lo_dn: float,
+    hi_dn: float,
+    defect: np.ndarray | None,
+) -> dict[str, Any]:
+    """``Σ longer / Σ shorter`` on sites inside ``(lo_dn, hi_dn)`` in both frames."""
+    keep = (shorter > lo_dn) & (shorter < hi_dn) & (longer > lo_dn) & (longer < hi_dn)
+    if defect is not None:
+        keep &= ~np.asarray(defect, dtype=bool)
+    n = int(keep.sum())
+    if n == 0:
+        return {"ratio": float("nan"), "n": 0}
+    return {
+        "ratio": float(longer[keep].sum(dtype=np.float64) / shorter[keep].sum(dtype=np.float64)),
+        "n": n,
+    }
 
 
 def choose_patches(
@@ -299,11 +553,109 @@ def _times(times_s: np.ndarray, n: int) -> np.ndarray:
     return times
 
 
-def bookend_drift(first: np.ndarray, last: np.ndarray) -> float:
-    """Bookend ratio minus 1 over a large unclipped region."""
-    raise NotImplementedError("hdr.exposure.bookend_drift")
+def unclipped_mask(
+    stack: np.ndarray,
+    saturation: dict[str, float] | None = None,
+    defect: np.ndarray | None = None,
+    *,
+    hi_fraction: float = HI_FRACTION,
+) -> np.ndarray:
+    """Sites below ``hi_fraction * S`` in **every** frame of ``stack`` and outside the defect mask.
+
+    Comparing frames needs one common mask. A per-frame mask drops a brighter frame's
+    brightest sites and keeps them in a dimmer frame, which pulls ratios toward 1.
+    """
+    stack = np.asarray(stack)
+    if stack.ndim == 2:
+        stack = stack[None]
+    levels = _levels(saturation)
+    keep = np.ones(stack.shape[1:], dtype=bool)
+    if defect is not None:
+        keep &= ~np.asarray(defect, dtype=bool)
+    for name, (row, col) in CHANNELS.items():
+        hi = hi_fraction * levels[name]
+        keep[row::2, col::2] &= np.all(stack[:, row::2, col::2] < hi, axis=0)
+    if not np.any(keep):
+        raise ValueError("no site is unclipped in every frame")
+    return keep
 
 
-def stack_jitter(stack: np.ndarray) -> float:
-    """Frame-to-frame mean jitter after subtracting the photon-noise contribution."""
-    raise NotImplementedError("hdr.exposure.stack_jitter")
+def bookend_level(
+    mosaic: np.ndarray,
+    saturation: dict[str, float] | None = None,
+    defect: np.ndarray | None = None,
+    *,
+    hi_fraction: float = HI_FRACTION,
+    mask: np.ndarray | None = None,
+) -> float:
+    """Mean DN over ``mask`` (default: sites unclipped in this frame).
+
+    To compare bookends, pass one common mask from :func:`unclipped_mask`.
+    """
+    if mask is None:
+        mask = unclipped_mask(mosaic, saturation, defect, hi_fraction=hi_fraction)
+    return float(np.asarray(mosaic)[mask].mean())
+
+
+def bookend_ratios(
+    stack: np.ndarray,
+    saturation: dict[str, float] | None = None,
+    defect: np.ndarray | None = None,
+    *,
+    reference: str = "median",
+    hi_fraction: float = HI_FRACTION,
+) -> dict[str, Any]:
+    """Per-bookend levels and ratios to a reference bookend, over one common mask.
+
+    ``reference`` is ``"median"`` (night sets: a low first frame does not set the scale)
+    or ``"first"`` (day: the session starts at that light level). Drift is ``ratio - 1``.
+    """
+    stack = np.asarray(stack)
+    if stack.ndim != 3 or stack.shape[0] < 1:
+        raise ValueError("stack must be (N, H, W)")
+    mask = unclipped_mask(stack, saturation, defect, hi_fraction=hi_fraction)
+    levels_a = np.array([float(frame[mask].mean()) for frame in stack])
+    if reference == "median":
+        ref = float(np.median(levels_a))
+    elif reference == "first":
+        ref = float(levels_a[0])
+    else:
+        raise ValueError("reference must be 'median' or 'first'")
+    ratios = levels_a / ref
+    return {
+        "levels_dn": [float(v) for v in levels_a],
+        "reference": reference,
+        "reference_dn": ref,
+        "ratios": [float(v) for v in ratios],
+        "drift": [float(v - 1.0) for v in ratios],
+        "max_abs_drift": float(np.max(np.abs(ratios - 1.0))),
+        "n_mask_sites": int(mask.sum()),
+        "mask_fraction": float(mask.mean()),
+    }
+
+
+def bookend_drift(
+    first: np.ndarray,
+    last: np.ndarray,
+    saturation: dict[str, float] | None = None,
+    defect: np.ndarray | None = None,
+    *,
+    hi_fraction: float = HI_FRACTION,
+) -> float:
+    """``last / first - 1`` over the sites unclipped in both frames."""
+    mask = unclipped_mask(np.stack([first, last]), saturation, defect, hi_fraction=hi_fraction)
+    return float(np.asarray(last)[mask].mean() / np.asarray(first)[mask].mean() - 1.0)
+
+
+def stack_jitter(ratios) -> float:
+    """Relative frame-to-frame jitter of a same-exposure stack (sample std / mean).
+
+    ``ratios`` are each frame's ratio of sums against one fixed frame over thousands
+    of sites, so the photon-noise contribution is far below the 0.1 % level and is
+    not subtracted. The result is shutter jitter plus flicker plus any light drift.
+    """
+    values = np.asarray(ratios, dtype=np.float64)
+    values = values[np.isfinite(values)]
+    if values.size < 2:
+        raise ValueError("need at least two finite ratios")
+    return float(values.std(ddof=1) / values.mean())

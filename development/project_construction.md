@@ -2,7 +2,7 @@
 
 David R. Biun, EE 513. Revised from the Nov 24 proposal. Updated Dec 9 (evening) with the captures as shot and the Step 6 calibration results.
 
-**Status (Dec 9):** captures done for the day set, a night demo set and the night evaluation session; Steps 0, 6 and 7 done, and the Step 8 linearity check done with noise-weighted fits (`validation/linearity.json`; black level right to about 1 DN, sensor linear to about 1%, 15 and 30 s about 6.7% long). Shutter-time estimation is still open. Still to shoot: the time-budget experiment (needs dark), evening (optional), ND8 day (optional). Next: Step 8 shutter times.
+**Status (Dec 9):** captures done for the day set, a night demo set and the night evaluation session; Steps 0, 6–9 done. Noise model (`validation/noise_model.json`): primary ref_4s PTC gives K=0.4399±0.0067 (agrees with Project 1 0.4423±0.030); **keep Project 1 K and σ_r²**. q=9.5e-6 ≡ 0.31% relative jitter, matching Step 8. Still to shoot: the time-budget experiment (needs dark), evening (optional), ND8 day (optional). Next: Step 10–12 merges.
 
 ---
 
@@ -352,7 +352,7 @@ Sequence (same composition throughout, nothing touched):
 
 These are window scenes with indoor and outdoor light. If a day set will be reshot (ND8) or paired with an evening set, keeping the same tripod position makes the best side-by-side figures, and the `set.yaml` crop boxes carry over. Mark the leg positions with tape on the floor. For each set: bookend, bracket, bookend.
 
-- **Day (shot, `bracket_01_cloudy_day`):** rainy day, f/8, WB Cloudy, 1/60–30 s in 1/3-stop steps (34 frames + four 1 s bookends). The 1/60 s frame peaks at 9,221 DN, so the window is unclipped. The bookends show the rainy light moving: 1.000, 0.923, 0.825, 0.865, so up to 17% within two minutes. The per-frame effective exposure absorbs that (Step 8). DSC_0025 was deleted (camera touched); 1/8 s was shot twice.
+- **Day (shot, `bracket_01_cloudy_day`):** rainy day, f/8, WB Cloudy, 1/60–30 s in 1/3-stop steps (34 frames + four 1 s bookends). The 1/60 s frame peaks at 9,221 DN, so the window is unclipped. The bookends show the rainy light moving: 1.000, 0.921, 0.824, 0.865 (`validation/bookend_drift.json`, common mask), so down to −17.6% within two minutes. The per-frame effective exposure absorbs that (Step 8). DSC_0025 was deleted (camera touched); 1/8 s was shot twice.
 - **Day ND8 reshoot (optional):** only on a sunny day. ND8 on, f/11. See Step 22.
 - **Evening (dusk, today):** no filter, f/8. Light changes during the bracket. That's useful: the drift behaves like scene motion and is the natural demonstration for joint weights (Step 11). Shoot the bracket as quickly as digiCamControl allows, and keep the bookends.
 
@@ -445,6 +445,29 @@ If the night evaluation scene already has shadows only a few DN above black at 3
 2. Chain the ratios into relative times, anchored at the 1 s frame. Only relative times matter for the merge.
 3. Table: nominal t, estimated t, % difference, and the power-of-two hypothesis. Use the estimated times everywhere after this, **including for the reference stacks** (match each stack to the bracket frame at the same nominal setting, and confirm with the frame ratio that they match).
 
+**Shutter times done (Dec 9; short frames reworked the same evening).** As built:
+- `exposure.estimate_times` / `estimate_times_report` / `frame_ratio`: adjacent-pair ratio of sums, channel ratios **weighted by site count** (an equal mean let a few hundred blue lamp pixels pull the 1/8→1/2 jump by 9%). Anchored at 1 s. Used for frames of **0.1 s and longer**.
+- **Frames shorter than 0.1 s: `exposure.short_times_from_patches`.** In this dim scene the only sites that overlap at 1/60 and 1/30 s are a few hundred **lamp-edge** pixels (zero smooth sites), and a sub-pixel shift moves those ratios by 2–2.5% (1/30→1/15 gave 2.023 with the alignment shifts applied and 1.975 without). Those frames can't be aligned either, so lamp-edge ratios give registration, not shutter time. The short times come instead from the eight even linearity patches per plane: each patch's slope is fitted on the frames of 0.1 s and longer (with their ratio-of-sums times), and a short frame's time is Σ mean / Σ slope over the patches in range. Flagged **low confidence** (1/60 s rests on two patches).
+- `exposure.stack_jitter`: frame-to-frame relative std of a same-exposure stack (the flicker check).
+- `scripts/run_shutter_times.py`: bracket A (blurred 1/4 s dropped), bracket B with the same method, reference stacks streamed one frame at a time (with jitter), and two linearity re-fits. `merge_times_s` in the JSON holds each bracket's own final times, which the merges use (B has light dips). `tests/test_exposure_time.py`: 5 passing (adds patch-based short times and jitter).
+- **Final table (A; 1/4 s from B):**
+
+| Nominal | Final | vs label | vs 2ⁿ | Source |
+|---|---|---|---|---|
+| 1/60 | 0.01537 s | −7.8% | −1.6% | patches (low) |
+| 1/30 | 0.03077 s | −7.7% | −1.5% | patches (low) |
+| 1/15 | 0.06246 s | −6.3% | −0.1% | patches (low) |
+| 1/8 | 0.1247 s | −0.2% | −0.2% | ratio |
+| 1/4 | 0.2517 s (B) | +0.7% | +0.7% | ratio, from B; its stack gives 0.2464 s |
+| 1/2 … 8 | within 1.2% of label | | | ratio |
+| 15 | **16.26 s** | +8.4% | +1.6% | ratio |
+| 30 | **32.62 s** | +8.7% | +1.9% | ratio |
+
+- **Checks:** B vs A within 0.65% everywhere except B's two dimmed frames (4 s −5.1%, 30 s −5.5%; DSC_0107 and DSC_0110, now under `dim:`). **B reproduces the patch-based short times within 0.6%** (−0.28%, +0.57%, −0.30%); the lamp-edge ratios had disagreed by up to 1.4%. The 4 s and 30 s stacks match A within 0.5%. The 1/60 s stack's lamp-site match (−3.3%) is the same registration artifact; give that stack the patch time. The 1/4 s stack, measured against A's 1 s frame on about 400k sites, gives 0.2464 s vs 0.2517 s from B's chain, so the 1/4 s setting is known to about 2%.
+- **Flicker:** frame-to-frame jitter is 0.35% (1/60 s), 0.28% (1/4 s), 0.33% (4 s), 0.16% (30 s). There's no flicker problem at 1/60 s, and the 1/60 s floor stands.
+- **Linearity re-fits:** with the ratio times, intercepts −2.7 to +0.7 DN (independent of the patches above 0.1 s; −7.4/−2.9/−2.5% left at 1/60/1/30/1/15 s). With the final times, −1.3 to +1.1 DN, 25/32 within 2 SE, shared rms 0.003 (circular below 0.1 s, since the patches set those times).
+- **Interpretation:** 15 and 30 s are long; the short stops are power-of-two to about 1.5%. From 2 s up each stop is about 0.6% more than ×2 in both brackets, which can't be told apart from mild nonlinearity at high signal; it doesn't matter to the merge.
+
 **Shutter times vs. effective exposures (daylight sets):** under changing daylight, the ratio-of-sums estimate measures the *effective* exposure of each frame (shutter time × light level at that moment), not the shutter time. That's what the merge needs, because it absorbs light drift that is uniform across the frame. But it isn't a shutter calibration. **Measure the shutter times on the night set only** (steady lamps) and report them from there. In the day and evening sets, the estimated effective exposure divided by the night-measured shutter time is the light-drift curve; plot it against the bookends. The correction assumes the drift is the same everywhere in the frame. That holds for daylight-only regions, but not where lamplight and daylight mix, so mixed regions keep some residual error (show a crop if visible).
 
 **Light dips (eval session, found Dec 9):** 11 frames are uniformly dimmer than their stack. They're listed under `dim:` in `set.yaml`, with gains in `rename_map.csv`.
@@ -459,22 +482,32 @@ If the night evaluation scene already has shadows only a few DN above black at 3
 
 The ratio is the same in every image block and in R, G and B (spread < 0.5%), so it's a global change. Its depth depends on exposure length, which points to dimming episodes lasting several seconds (an LED driver, or another load on the circuit) rather than aperture flicker. Handling:
 - **Reference stacks:** scale each frame by `1/gain` (gain = frame mean / stack median over unclipped sites) before averaging, or drop the `dim:` frames. Both leave at least 17 frames per stack.
-- **Noise model (Step 9):** normalize gains before computing temporal variance, or the dips appear as a fake `q·μ²` term.
+- **Noise model (Step 9):** drop frames in a dip of more than 2 % and normalize the other gains before computing temporal variance, or the dips appear as a fake `q·μ²` term (a large dip is not uniform, so one gain does not remove it).
 - **Merges:** nothing extra. The per-frame effective exposure absorbs a uniform gain.
-- **Bookends:** the eval set's bookend 1 is 5% low (warm-up or a dip); bookends 2–4 agree within 0.6%.
+- **Bookends:** the eval set's bookend 1 is 4.5% low (warm-up or a dip); bookends 2–4 agree within 0.7%.
 
 **Drift and jitter:**
-- Bookend drift per set: ratio − 1.
-- Shutter repeatability and flicker: in each reference stack, the per-frame mean over a large region varies frame to frame. Subtract the tiny expected photon-noise contribution; what's left is shutter jitter plus flicker. Report it for the 1/60 s stack (lamp-lit vs. daylit regions, if the scene has both) and for the longer stacks. Apply the 1% rule from 1.7.
+- Bookend drift per set: ratio − 1. **Done:** `bookend_level` / `bookend_ratios` / `bookend_drift` in `exposure.py`; `scripts/fig_bookend_drift.py` writes `validation/bookend_drift.json` and `.png`. All ratios over **one common mask** per set (sites below 0.7·S in every bookend, outside the defect mask): a per-frame mask drops a brighter frame's brightest sites and keeps them in a dimmer one, which had pulled the day ratios toward 1 (−16% instead of −17.6%); `test_common_mask_keeps_a_light_change_exact` covers it. Night eval: 0.955, 1.007, 1.002, 0.998 (median ref; bookend 1 −4.5%, warm-up or a dip; bookends 2–4 span 0.83%, over the 0.5% target, which the per-frame effective exposures absorb). Night demo: 0.950, 1.000, 1.004, 1.000. Day: 1.000, 0.921, 0.824, 0.865 (first ref; down to −17.6%).
+- Shutter repeatability and flicker: in each reference stack, the per-frame mean over a large region varies frame to frame. Subtract the tiny expected photon-noise contribution; what's left is shutter jitter plus flicker. Report it for the 1/60 s stack (lamp-lit vs. daylit regions, if the scene has both) and for the longer stacks. Apply the 1% rule from 1.7. **Done:** 0.16–0.35% in all four stacks (`stack_jitter`), well under 1%.
 
-## Step 9: Validate the noise model (ambition 1)
+## Step 9: Validate the noise model (ambition 1) — done
 
-1. For each reference stack, compute the per-pixel temporal mean and variance (N − 1), per color plane.
+1. For each reference stack, stream the frames and compute the per-pixel temporal mean and variance (N − 1), per color plane. Drop blurred frames and frames taken during a light dip (gain more than 2 % from the stack median); divide the remaining frames by their gain from `frame_ratio`.
 2. Keep only **low-gradient pixels**: mask by the gradient magnitude of the mean image. Sub-pixel tripod vibration turns texture into variance on edges.
-3. Bin by mean (log-spaced bins) and take the median variance per bin. Fit `Var = K·μ + σ_r² + q·μ²` on bins with mean ≥ about 5σ and below 0.7·S_emp.
-4. Compare with Project 1: K vs. 0.4423 ± 0.030, σ_r² vs. 1.01 DN². A significant positive q means shutter jitter or flicker; cross-check it against Step 8.
-5. Plot it: measured bins, the Project 1 model line, and the new fit. Point out the low-end deviation (black floor clipping) and explain it.
+3. Bin by mean (log-spaced bins) and take the **mean** variance per bin (the median of a sample variance is about 3 % low at 20 frames). Fit `Var = K·μ + σ_r² + q·μ²` on bins with mean ≥ about 5σ and below 0.7·S_emp, with **q held at the stack's Step 8 jitter²**: over one stack's range of means, a free q trades against K.
+4. Compare with Project 1: K vs. 0.4423 ± 0.030. Take the uncertainty on K from the spread over stacks, frame halves and gradient cuts, not from one fit's standard error. σ_r² is not constrained this far above the clipped floor; keep Project 1's read noise from darks.
+5. Plot it: measured bins, the Project 1 model line, and the ratio to it with the jitter term removed. Point out the low-end deviation (black floor clipping) and explain it.
 6. **Decision rule:** if K agrees within uncertainty, keep Project 1's values (an independent confirmation, which is a nice line in the report). Otherwise use the new fit and say why.
+
+**Done (`hdr/noise.py`, `scripts/run_noise_model.py`, `validation/noise_model.json` + `.png`):**
+- Stacks streamed (one frame in memory) and left **unwarped** (session warps interpolate and pull K down). Moments cached in `validation/noise_cache/` (git-ignored); `--roles ref_4s --moments-only` builds one stack per call.
+- Gains from `frame_ratio` against the middle frame (the `rename_map` gains were off by up to 1.8 % on the 1/4 s stack). Six 4 s frames and three 30 s frames sit in a 6 % light dip; one global gain does not remove it (the light change is not uniform over the scene), and with them in, the 4 s K reads 0.46. Without them the free-q fit gives q = 1.2e-5, matching the 4 s jitter² of 1.1e-5.
+- **Decision stacks 1/4 s and 4 s** with q fixed at jitter² (0.28 %, 0.33 %): K = 0.4211 ± 0.0042 and 0.4453 ± 0.0037. Over 8 fits (two stacks × full frame, top half, bottom half, 2 % gradient cut) K spans 0.396–0.447. **K = 0.433 ± 0.026** (half-range; statistical ± 0.004), −2.1 % from Project 1: **keep Project 1** (K = 0.4423, σ_r² = 1.01).
+- The free-q K moves with the fit range (4 s full frame: 0.428 free vs 0.467 at q = 0), which is why q is fixed.
+- Per channel, greens read 0.41–0.43 and R/B 0.45–0.50 in both stacks; this channel split, not noise, drives the 4 s χ²/dof of 3.8. One K is kept: the merge weights compare a channel only with itself across exposures, so a per-channel scale barely changes them.
+- 1/60 s (μ ≲ 30 DN, no slope) and 30 s (χ²/dof ≈ 158: slow drift and lamp-edge motion) are reported as diagnostics only.
+- Low-end bins fall below the model (black-floor clipping); excluded by the 5σ cut and called out on the figure.
+- `test_noise_model` (7) passes, including mean-binned K unbiased within 1 % (median-binned 1–6 % low) and the fixed-q fit recovering K under 1 % gain jitter.
 
 ## Step 10: Merge v1, the baselines and hat weights (M1, B1–B3)
 

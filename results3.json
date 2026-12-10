@@ -13,13 +13,88 @@
   "operating_point_hi_fraction": null,
   "operating_point_path": "validation/operating_point.json",
 
-  "conversion_gain_dn_per_e": [0.4423, 0.03],
-  "read_noise_dn": [1.01, null],
-  "noise_model_decision": null,
+  "conversion_gain_dn_per_e": [
+    0.4423,
+    0.03
+  ],
+  "read_noise_dn": [
+    1.01,
+    null
+  ],
+  "noise_model_decision": "keep_project1",
+  "_comment_noise_model": "Step 9. Temporal PTC on unwarped, streamed reference stacks: blurred and light-dip frames (gain >2% off median) dropped, remaining gains from frame_ratio divided out; low-gradient sites; mean variance per bin (median is ~3% low); bins μ≥5σ and <0.7S; q held at the Step 8 jitter² (a free q trades against K). Decision stacks 1/4 s and 4 s: K=0.4211 and 0.4453; combined K=0.4332 ± 0.0255 (half-range of 8 fits over stacks, frame halves, gradient cuts; statistical ±0.0039). Agrees with Project 1 (-2.1%): keep K=0.4423, σ_r²=1.01. σ_r² not reported (intercept unconstrained above the clipped floor). Greens read lower than R/B (0.41–0.43 vs 0.45–0.50). 1/60 s (no slope) and 30 s (χ²/dof≈158) are diagnostic only. Plot: validation/noise_model.png.",
+  "noise_model_K": [
+    0.4332,
+    0.0255
+  ],
+  "noise_model_K_per_stack": {
+    "ref_1_4s": [
+      0.4211,
+      0.0042
+    ],
+    "ref_4s": [
+      0.4453,
+      0.0037
+    ]
+  },
+  "noise_model_K_per_channel": {
+    "ref_1_4s": {
+      "R": {
+        "K": 0.4573,
+        "K_se": 0.0058
+      },
+      "Gr": {
+        "K": 0.413,
+        "K_se": 0.0051
+      },
+      "Gb": {
+        "K": 0.4142,
+        "K_se": 0.0053
+      },
+      "B": {
+        "K": 0.4454,
+        "K_se": 0.0077
+      }
+    },
+    "ref_4s": {
+      "R": {
+        "K": 0.486,
+        "K_se": 0.0055
+      },
+      "Gr": {
+        "K": 0.4302,
+        "K_se": 0.0048
+      },
+      "Gb": {
+        "K": 0.4313,
+        "K_se": 0.0049
+      },
+      "B": {
+        "K": 0.5024,
+        "K_se": 0.0066
+      }
+    }
+  },
+  "noise_model_q_fixed_jitter_pct": {
+    "ref_1_4s": 0.28,
+    "ref_4s": 0.33
+  },
+  "noise_model_dropped_dip_frames": {
+    "ref_1_60s": 0,
+    "ref_1_4s": 0,
+    "ref_4s": 6,
+    "ref_30s": 3
+  },
+  "noise_model_path": "validation/noise_model.json",
 
   "_comment_calibration": "Step 6. Saturation from the histogram pile-up per Bayer channel (validation/saturation.json). Defect mask = Project 1 map OR > threshold in every lens-cap dark (validation/defect_mask.npz, .json).",
   "nef_compression": "Lossy (type 2)",
-  "saturation_dn": {"R": 16383, "Gr": 16199, "Gb": 16199, "B": 16383},
+  "saturation_dn": {
+    "R": 16383,
+    "Gr": 16199,
+    "Gb": 16199,
+    "B": 16383
+  },
   "saturation_metadata_white_level_dn": 16383,
   "saturation_green_spread_across_sets_dn": 15,
   "saturation_path": "validation/saturation.json",
@@ -33,46 +108,287 @@
   "defect_mask_fraction": 0.000683,
   "defect_mask_path": "validation/defect_mask.npz",
 
-  "_comment_capture": "Bookend ratios are 1 s frames relative to the median bookend (eval) or the first bookend (day). Light dips: frames uniformly dimmer than their stack median; corrected by per-frame gain.",
-  "bookend_ratios_eval": [0.9503, 1.0022, 1.0035, 0.9978],
-  "bookend_ratios_day": [1.0, 0.923, 0.825, 0.865],
+  "_comment_capture": "Bookend ratios: 1 s bookends over one common mask (sites below 0.7*S in every bookend of the set, outside the defect mask), relative to the median bookend (night sets) or the first (day). A per-frame mask had pulled the day ratios toward 1. Eval bookends 2-4 span 0.83% (target 0.5%); the per-frame effective exposures absorb it. Light dips: frames uniformly dimmer than their stack median; corrected by per-frame gain.",
+  "bookend_ratios_eval": [
+    0.9547,
+    1.0066,
+    1.0017,
+    0.9983
+  ],
+  "bookend_ratios_day": [
+    1.0,
+    0.9213,
+    0.8236,
+    0.8646
+  ],
+  "bookend_ratios_night_demo": [
+    0.9498,
+    1.0003,
+    1.0043,
+    0.9997
+  ],
+  "bookend_eval_span_2_to_4_pct": 0.83,
+  "bookend_path": "validation/bookend_drift.json",
   "light_dip_frames_eval": 11,
-  "light_dip_depth_eval": {"1/4 s": 0.02, "4 s": 0.06, "30 s": 0.04},
+  "light_dip_depth_eval": {
+    "1/4 s": 0.02,
+    "4 s": 0.06,
+    "30 s": 0.04
+  },
 
   "reference_residual_relative_short": null,
   "reference_residual_relative_mid": null,
   "reference_residual_relative_long": null,
 
   "_comment_error": "Noise-corrected relative RMS error e(p) on bracket B, mean and std over patches. [value, uncertainty].",
-  "error_B1_single": [null, null],
-  "error_B2_oracle": [null, null],
-  "error_B3_equal": [null, null],
-  "error_M1_hat_per_channel": [null, null],
-  "error_M2_hat_joint": [null, null],
-  "error_M3_optimal_joint": [null, null],
-  "error_M3e_exif_times": [null, null],
+  "error_B1_single": [
+    null,
+    null
+  ],
+  "error_B2_oracle": [
+    null,
+    null
+  ],
+  "error_B3_equal": [
+    null,
+    null
+  ],
+  "error_M1_hat_per_channel": [
+    null,
+    null
+  ],
+  "error_M2_hat_joint": [
+    null,
+    null
+  ],
+  "error_M3_optimal_joint": [
+    null,
+    null
+  ],
+  "error_M3e_exif_times": [
+    null,
+    null
+  ],
 
   "dynamic_range_stops_single_snr1": null,
   "dynamic_range_stops_merge_snr1": null,
   "dynamic_range_stops_merge_snr10": null,
   "dynamic_range_single_frame_project1_stops": 14.0,
+  "_comment_shutter": "Step 8. Frames >= 0.1 s: adjacent-pair ratio of sums on sites with 200 DN < value < 0.7*S in both frames, outside the defect mask, channel ratios weighted by site count, chained and anchored at 1 s on bracket A (blurred 1/4 s dropped; that stop filled from bracket B). Frames < 0.1 s: from the even linearity patches (slopes from the longer frames; sum of means / sum of slopes), flagged low confidence, because only lamp-edge sites overlap there and a sub-pixel shift moved those ratios by 2-4%. Each bracket is merged with its own final times (merge_times_s in the json); bracket B's 4 s and 30 s frames are light dips. Reference stacks: 4 s and 30 s match A; the 1/60 s stack's lamp-site match (-3.3%) is the same registration artifact, so it takes the patch time; the 1/4 s stack, measured against A's 1 s frame on ~400k sites, gives 0.2464 s vs 0.2517 s from B's chain, so that setting is known to about 2%.",
 
-  "shutter_table": null,
-  "_comment_linearity": "Step 8, linearity only (shutter-time table is still open). Bracket A, blurred 1/4 s frame dropped, warped by the recorded shifts. Eight even 128 px patches per plane (std/mean <= 0.25; the lamp edge fails and its mean does not track time). Means kept where 20 DN < mean < 0.7*S. Both fits weighted by 1/(K*mean + read_var), SEs scaled by the weighted scatter. power_of_two reads 1/60, 1/30, 1/15, 15, 30 s as 1/64, 1/32, 1/16, 16, 32 s: a check of the shutter hypothesis, not the estimate. Black-level claim uses the power-of-two fit; the final intercept test waits for the estimated times.",
+  "shutter_table": [
+    {
+      "nominal_s": 0.0166667,
+      "final_s": 0.0153748,
+      "ratio_of_sums_s": 0.0166148,
+      "source": "linearity patches",
+      "confidence": "low",
+      "pct_vs_nominal": -7.75,
+      "pct_vs_power_of_two": -1.6
+    },
+    {
+      "nominal_s": 0.0333333,
+      "final_s": 0.0307719,
+      "ratio_of_sums_s": 0.0318712,
+      "source": "linearity patches",
+      "confidence": "low",
+      "pct_vs_nominal": -7.68,
+      "pct_vs_power_of_two": -1.53
+    },
+    {
+      "nominal_s": 0.0666667,
+      "final_s": 0.0624587,
+      "ratio_of_sums_s": 0.0644781,
+      "source": "linearity patches",
+      "confidence": "low",
+      "pct_vs_nominal": -6.31,
+      "pct_vs_power_of_two": -0.07
+    },
+    {
+      "nominal_s": 0.125,
+      "final_s": 0.1247108,
+      "ratio_of_sums_s": 0.1247108,
+      "source": "ratio of sums",
+      "confidence": "high",
+      "pct_vs_nominal": -0.23,
+      "pct_vs_power_of_two": -0.23
+    },
+    {
+      "nominal_s": 0.25,
+      "final_s": 0.2517442,
+      "ratio_of_sums_s": 0.2517442,
+      "source": "ratio of sums (from bracket B)",
+      "confidence": "high",
+      "pct_vs_nominal": 0.7,
+      "pct_vs_power_of_two": 0.7
+    },
+    {
+      "nominal_s": 0.5,
+      "final_s": 0.4992839,
+      "ratio_of_sums_s": 0.4992839,
+      "source": "ratio of sums",
+      "confidence": "high",
+      "pct_vs_nominal": -0.14,
+      "pct_vs_power_of_two": -0.14
+    },
+    {
+      "nominal_s": 1.0,
+      "final_s": 1.0,
+      "ratio_of_sums_s": 1.0,
+      "source": "ratio of sums",
+      "confidence": "high",
+      "pct_vs_nominal": 0.0,
+      "pct_vs_power_of_two": 0.0
+    },
+    {
+      "nominal_s": 2.0,
+      "final_s": 1.9960523,
+      "ratio_of_sums_s": 1.9960523,
+      "source": "ratio of sums",
+      "confidence": "high",
+      "pct_vs_nominal": -0.2,
+      "pct_vs_power_of_two": -0.2
+    },
+    {
+      "nominal_s": 4.0,
+      "final_s": 4.0204315,
+      "ratio_of_sums_s": 4.0204315,
+      "source": "ratio of sums",
+      "confidence": "high",
+      "pct_vs_nominal": 0.51,
+      "pct_vs_power_of_two": 0.51
+    },
+    {
+      "nominal_s": 8.0,
+      "final_s": 8.0914642,
+      "ratio_of_sums_s": 8.0914642,
+      "source": "ratio of sums",
+      "confidence": "high",
+      "pct_vs_nominal": 1.14,
+      "pct_vs_power_of_two": 1.14
+    },
+    {
+      "nominal_s": 15.0,
+      "final_s": 16.261862,
+      "ratio_of_sums_s": 16.261862,
+      "source": "ratio of sums",
+      "confidence": "high",
+      "pct_vs_nominal": 8.41,
+      "pct_vs_power_of_two": 1.64
+    },
+    {
+      "nominal_s": 30.0,
+      "final_s": 32.6220119,
+      "ratio_of_sums_s": 32.6220119,
+      "source": "ratio of sums",
+      "confidence": "high",
+      "pct_vs_nominal": 8.74,
+      "pct_vs_power_of_two": 1.94
+    }
+  ],
+  "shutter_anchor_s": 1.0,
+  "shutter_split_s": 0.1,
+  "shutter_max_channel_spread_frac": 0.092,
+  "shutter_B_vs_A_pct": {
+    "0.0166667": -0.28,
+    "0.0333333": 0.57,
+    "0.0666667": -0.3,
+    "0.125": 0.65,
+    "0.5": 0.31,
+    "1": 0.0,
+    "2": 0.6,
+    "4": -5.13,
+    "8": 0.38,
+    "15": -0.36,
+    "30": -5.54
+  },
+  "shutter_B_vs_A_max_abs_pct_no_dips": 0.65,
+  "shutter_B_dim_frames": [
+    "bracketB_t04000ms_4s_DSC_0107.NEF",
+    "bracketB_t30000ms_30s_DSC_0110.NEF"
+  ],
+  "shutter_reference_match": {
+    "ref_1_60s": {
+      "estimated_s": 0.01606,
+      "pct_vs_bracket_A_ratio_estimate": -3.34,
+      "jitter_pct": 0.35,
+      "n": 20
+    },
+    "ref_1_4s": {
+      "estimated_s": 0.24643,
+      "pct_vs_bracket_A_ratio_estimate": null,
+      "jitter_pct": 0.28,
+      "n": 19
+    },
+    "ref_4s": {
+      "estimated_s": 4.02162,
+      "pct_vs_bracket_A_ratio_estimate": 0.03,
+      "jitter_pct": 0.33,
+      "n": 16
+    },
+    "ref_30s": {
+      "estimated_s": 32.47131,
+      "pct_vs_bracket_A_ratio_estimate": -0.46,
+      "jitter_pct": 0.16,
+      "n": 17
+    }
+  },
+  "shutter_flicker_jitter_max_pct": 0.35,
+  "shutter_linearity_ratio_times_intercept_dn": [
+    -2.7,
+    0.74
+  ],
+  "shutter_linearity_ratio_times_within_2se": [
+    20,
+    32
+  ],
+  "shutter_linearity_final_times_intercept_dn": [
+    -1.33,
+    1.1
+  ],
+  "shutter_linearity_final_times_within_2se": [
+    25,
+    32
+  ],
+  "shutter_linearity_final_times_shared_rms": 0.0029,
+  "shutter_path": "validation/shutter_times.json",
+  "_comment_linearity": "Step 8 linearity. Bracket A, blurred 1/4 s frame dropped, warped by the recorded shifts. Eight even 128 px patches per plane (std/mean <= 0.25). Means kept where 20 DN < mean < 0.7*S. Both fits weighted by 1/(K*mean + read_var). power_of_two was a check of the shutter hypothesis; the intercept test with estimated times is under shutter_linearity_*.",
   "linearity_role": "bracket_A",
   "linearity_frames": 11,
-  "linearity_dropped_blurred": ["bracketA_t00250ms_1-4s_DSC_0006.NEF"],
+  "linearity_dropped_blurred": [
+    "bracketA_t00250ms_1-4s_DSC_0006.NEF"
+  ],
   "linearity_patches_per_plane": 8,
-  "linearity_span_stops": {"R": 5.87, "Gr": 5.66, "Gb": 5.66, "B": 6.07},
+  "linearity_span_stops": {
+    "R": 5.87,
+    "Gr": 5.66,
+    "Gb": 5.66,
+    "B": 6.07
+  },
   "linearity_weighting": "inverse noise variance",
-  "linearity_intercept_dn": [-12.4, -2.7],
-  "linearity_intercepts_within_2se": [24, 32],
+  "linearity_intercept_dn": [
+    -12.4,
+    -2.7
+  ],
+  "linearity_intercepts_within_2se": [
+    24,
+    32
+  ],
   "linearity_residual_shared_rms": 0.0482,
   "linearity_residual_within_rms": 0.0176,
   "linearity_residual_level_correlation": 0.589,
-  "linearity_power_of_two_intercept_dn": [-3.6, -0.0],
-  "linearity_power_of_two_intercept_median_abs_dn": [1.2, 1.1],
-  "linearity_power_of_two_intercepts_within_2se": [27, 32],
+  "linearity_power_of_two_intercept_dn": [
+    -3.6,
+    -0.0
+  ],
+  "linearity_power_of_two_intercept_median_abs_dn": [
+    1.2,
+    1.1
+  ],
+  "linearity_power_of_two_intercepts_within_2se": [
+    27,
+    32
+  ],
   "linearity_power_of_two_shared_rms": 0.0108,
   "linearity_power_of_two_within_rms": 0.0083,
   "linearity_power_of_two_dark_minus_bright": 0.0014,
@@ -81,19 +397,56 @@
   "_comment_alignment": "Step 7. Every frame measured directly against one target (mean Gr radiance of the first 6 non-dim ref_4s frames), no chaining. Upsampled phase correlation in log DN on up to 8 textured 192 px Gr tiles above 50 DN and below 70% of Gr saturation at that exposure; shift = median over tiles, spread = tile IQR. Trusted: >= 3 tiles and spread <= 1 px. Blurred: tile sharpness < 0.93 of its exposure group. Shifts are the warp to apply, mosaic px; maxima over trusted, unblurred frames. Full table: validation/alignment.json.",
   "alignment_max_shift_px": 1.49,
   "alignment_warped": true,
-  "alignment_max_shift_px_by_role": {"bookend": 1.45, "bracket_A": 1.49, "bracket_B": 1.25, "ref_1_60s": null, "ref_1_4s": 1.08, "ref_4s": 0.22, "ref_30s": 0.88, "moving": 1.0},
-  "alignment_target_frames": ["ref_t04000ms_4s_k01_DSC_0055.NEF", "ref_t04000ms_4s_k02_DSC_0056.NEF", "ref_t04000ms_4s_k03_DSC_0057.NEF", "ref_t04000ms_4s_k04_DSC_0058.NEF", "ref_t04000ms_4s_k06_DSC_0060.NEF", "ref_t04000ms_4s_k08_DSC_0062.NEF"],
+  "alignment_max_shift_px_by_role": {
+    "bookend": 1.45,
+    "bracket_A": 1.49,
+    "bracket_B": 1.25,
+    "ref_1_60s": null,
+    "ref_1_4s": 1.08,
+    "ref_4s": 0.22,
+    "ref_30s": 0.88,
+    "moving": 1.0
+  },
+  "alignment_target_frames": [
+    "ref_t04000ms_4s_k01_DSC_0055.NEF",
+    "ref_t04000ms_4s_k02_DSC_0056.NEF",
+    "ref_t04000ms_4s_k03_DSC_0057.NEF",
+    "ref_t04000ms_4s_k04_DSC_0058.NEF",
+    "ref_t04000ms_4s_k06_DSC_0060.NEF",
+    "ref_t04000ms_4s_k08_DSC_0062.NEF"
+  ],
   "alignment_untrusted_count": 25,
   "alignment_untrusted_note": "All 1/60 s and 1/30 s frames (no 192 px tile reaches 50 DN) and the blurred bracket A 1/4 s frame; left unwarped.",
-  "alignment_blurred_frames": ["bookend1_t01000ms_1s_DSC_0001.NEF", "bookend3_t01000ms_1s_DSC_0098.NEF", "bracketA_t00250ms_1-4s_DSC_0006.NEF", "ref_t00250ms_1-4s_k13_DSC_0047.NEF", "ref_t04000ms_4s_k23_DSC_0077.NEF"],
-  "alignment_edge_error_reduction": [0.55, 0.63],
+  "alignment_blurred_frames": [
+    "bookend1_t01000ms_1s_DSC_0001.NEF",
+    "bookend3_t01000ms_1s_DSC_0098.NEF",
+    "bracketA_t00250ms_1-4s_DSC_0006.NEF",
+    "ref_t00250ms_1-4s_k13_DSC_0047.NEF",
+    "ref_t04000ms_4s_k23_DSC_0077.NEF"
+  ],
+  "alignment_edge_error_reduction": [
+    0.55,
+    0.63
+  ],
   "alignment_path": "validation/alignment.json",
 
-  "latency_image_size_px": [6036, 4020],
+  "latency_image_size_px": [
+    6036,
+    4020
+  ],
   "latency_n_frames": null,
   "latency_hardware": "AMD Ryzen 9 5900XT, CPU only",
-  "latency_full_pipeline_ms": [null, null],
-  "latency_crop_1024_ms": [null, null],
+  "latency_full_pipeline_ms": [
+    null,
+    null
+  ],
+  "latency_crop_1024_ms": [
+    null,
+    null
+  ],
   "slowest_stage_name": null,
-  "slowest_stage_ms": [null, null]
+  "slowest_stage_ms": [
+    null,
+    null
+  ]
 }
