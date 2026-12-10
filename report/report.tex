@@ -9,6 +9,9 @@
 \usepackage{hyperref}
 \usepackage{caption}
 \usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
 
 \graphicspath{{../validation/}}
 
@@ -32,12 +35,8 @@ NEF brackets are loaded as an RGGB mosaic, aligned per color plane, given estima
 
 \begin{figure}[ht]
 \centering
-\begin{verbatim}
-NEF -> load/calibrate -> align -> shutter times
-    -> merge (M3) -> demosaic+WB+CCM -> radiance
-    -> Durand (ship) / Reinhard (compare) -> PNG
-\end{verbatim}
-\caption{Load, align, estimate shutter times, merge on the mosaic, demosaic and color, tone map.}
+\resizebox{\linewidth}{!}{\input{pipeline_tikz.tex}}
+\caption{The pipeline. Orange steps use measurements of this camera: the shutter times are estimated from the frames (EXIF is only the starting guess), and the merge weights come from the Project~1 noise model. The merge also predicts each site's variance, which the evaluation checks.}
 \label{fig:pipeline}
 \end{figure}
 

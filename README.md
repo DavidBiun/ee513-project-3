@@ -18,12 +18,9 @@ darkest corners (about 6 DN/s), more than 17 stops. Bracketing the shutter time 
 recovers both ends, but only if the frames are aligned, their actual exposure times are
 known, and clipped or noisy samples are weighted correctly.
 
-```
-NEF bracket ──► load + calibrate ──► align ──► estimate actual shutter times
-            ──► merge to radiance mosaic (noise-model weights, joint clipping)
-            ──► demosaic + color ──► linear radiance map (.hdr / .npy)
-            ──► tone map (Durand local; Reinhard for comparison) ──► display PNG
-```
+![Pipeline](validation/pipeline.png)
+
+*Orange steps use measurements of this camera. Source: `report/pipeline_tikz.tex` (build `report/pipeline_standalone.tex`).*
 
 ## Method
 

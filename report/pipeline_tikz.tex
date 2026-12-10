@@ -1,0 +1,55 @@
+% Pipeline diagram (TikZ). Used by report.tex (\input) and pipeline_standalone.tex (PNG for the README).
+\begin{tikzpicture}[
+    font=\fontsize{8}{9.6}\selectfont,
+    every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+    >={Stealth[length=2.2mm]},
+    node distance=4mm and 5mm,
+    box/.style={draw=black!55, rounded corners=2pt, align=center, minimum height=13mm,
+                text width=30mm, inner sep=3pt, fill=#1},
+    box/.default=procfill,
+    io/.style={box=iofill, text width=26mm},
+    key/.style={box=keyfill},
+    side/.style={draw=black!40, dashed, rounded corners=2pt, align=center, text width=30mm,
+                 inner sep=3pt, fill=white, font=\fontsize{6.6}{7.9}\selectfont},
+    flow/.style={->, thick, draw=black!70},
+    feed/.style={->, draw=black!45, dashed},
+]
+\colorlet{procfill}{blue!6}
+\colorlet{keyfill}{orange!18}
+\colorlet{iofill}{black!6}
+
+% ---- row 1: capture to time estimation
+\node[io]  (nef)   {\textbf{Bracket}\\12 raw NEFs\\1/60--30\,s, f/8, ISO\,100};
+\node[box, right=of nef]   (load)  {\textbf{Load \& calibrate}\\RGGB mosaic\\per-channel saturation\\defect mask};
+\node[box, right=of load]  (align) {\textbf{Align}\\phase correlation\\against one target\\warp per colour plane};
+\node[key, right=of align] (times) {\textbf{Shutter times}\\estimated from\\adjacent-frame ratios\\anchored at 1\,s};
+
+% ---- row 2: merge to display (right to left reads as a snake; drawn left to right)
+\node[key, below=12mm of times] (merge) {\textbf{Merge on the mosaic (M3)}\\[1pt]$w=\dfrac{t^2}{K t\tilde\Phi+\sigma_r^2}$\\[1pt]cuts on $t\tilde\Phi$: \texttt{lo}, \texttt{hi}};
+\node[box, left=of merge]  (color) {\textbf{Demosaic \& colour}\\MHC; bilinear at\\extreme edges\\white balance, CCM};
+\node[box, left=of color]  (tone)  {\textbf{Tone map}\\Durand--Dorsey\\(shipped)\\Reinhard (compared)};
+\node[io,  left=of tone]   (png)   {\textbf{Display PNG}};
+
+% ---- side inputs and outputs
+\node[side, right=5mm of times] (exif) {EXIF times\\starting guess only\\(ablation M3e)};
+\node[side, right=5mm of merge] (model) {Project~1 noise model\\$K{=}0.4423$\,DN/$e^-$\\$\sigma_r^2{=}1.01$\,DN$^2$\\[2pt]operating point (tuned\\on bracket A, frozen)\\\texttt{lo}\,=\,10\,DN, \texttt{hi}\,=\,0.85\,$S$};
+\node[side, below=5mm of merge] (rad) {radiance map\\(.hdr, .npy)\\predicted $\mathrm{Var}[M]$\\per site};
+\node[side, below=5mm of color, text width=30mm] (eval) {evaluation: $e(p)$ against\\tripod reference stacks\\A$-$B repeatability};
+
+% ---- arrows
+\draw[flow] (nef) -- (load);
+\draw[flow] (load) -- (align);
+\draw[flow] (align) -- (times);
+\draw[flow] (times) -- (merge);
+\draw[flow] (merge) -- (color);
+\draw[flow] (color) -- (tone);
+\draw[flow] (tone) -- (png);
+\draw[feed] (exif) -- (times);
+\draw[feed] (model) -- (merge);
+\draw[feed] (merge) -- (rad);
+\draw[feed] (rad) -- (eval);
+
+% ---- legend
+\node[key, text width=8mm, minimum height=4mm, font=\fontsize{6.6}{7.9}\selectfont, below=7mm of png.south west, anchor=north west] (lk) {};
+\node[right=1mm of lk, font=\fontsize{6.6}{7.9}\selectfont, align=left, text width=40mm] {built on measurements of this camera (beyond the textbook merge)};
+\end{tikzpicture}
