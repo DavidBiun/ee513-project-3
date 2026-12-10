@@ -1,0 +1,128 @@
+{
+  "levels": {
+    "R": 16383.0,
+    "Gr": 16199.0,
+    "Gb": 16199.0,
+    "B": 16383.0
+  },
+  "source_frame": {
+    "R": "bracket_03_night_eval/bracketA_t30000ms_30s_DSC_0013.NEF",
+    "Gr": "bracket_03_night_eval/bracketA_t30000ms_30s_DSC_0013.NEF",
+    "Gb": "bracket_03_night_eval/bracketA_t30000ms_30s_DSC_0013.NEF",
+    "B": "bracket_03_night_eval/bracketA_t30000ms_30s_DSC_0013.NEF"
+  },
+  "pileup_count": {
+    "R": 1063058,
+    "Gr": 1873944,
+    "Gb": 1872514,
+    "B": 92584
+  },
+  "levels_seen_across_frames": {
+    "R": [
+      16383.0
+    ],
+    "Gr": [
+      16199.0,
+      16209.0,
+      16214.0
+    ],
+    "Gb": [
+      16199.0,
+      16214.0,
+      16219.0
+    ],
+    "B": [
+      16383.0
+    ]
+  },
+  "per_frame": [
+    {
+      "frame": "bracket_03_night_eval/bracketA_t08000ms_8s_DSC_0011.NEF",
+      "R": {
+        "level": 16383.0,
+        "count": 3540
+      },
+      "Gr": {
+        "level": 16214.0,
+        "count": 17587
+      },
+      "Gb": {
+        "level": 16219.0,
+        "count": 19770
+      },
+      "B": {
+        "level": 16383.0,
+        "count": 2003
+      }
+    },
+    {
+      "frame": "bracket_03_night_eval/bracketA_t15000ms_15s_DSC_0012.NEF",
+      "R": {
+        "level": 16383.0,
+        "count": 41966
+      },
+      "Gr": {
+        "level": 16209.0,
+        "count": 172269
+      },
+      "Gb": {
+        "level": 16214.0,
+        "count": 199285
+      },
+      "B": {
+        "level": 16383.0,
+        "count": 13411
+      }
+    },
+    {
+      "frame": "bracket_03_night_eval/bracketA_t30000ms_30s_DSC_0013.NEF",
+      "R": {
+        "level": 16383.0,
+        "count": 1063058
+      },
+      "Gr": {
+        "level": 16199.0,
+        "count": 1873944
+      },
+      "Gb": {
+        "level": 16199.0,
+        "count": 1872514
+      },
+      "B": {
+        "level": 16383.0,
+        "count": 92584
+      }
+    }
+  ],
+  "cross_check": {
+    "bracket_01_cloudy_day": {
+      "levels": {
+        "R": 16383.0,
+        "Gr": 16214.0,
+        "Gb": 16214.0,
+        "B": 16383.0
+      },
+      "source_frame": {
+        "R": "bracket_01_cloudy_day/bracket_t30000ms_30s_DSC_0034.NEF",
+        "Gr": "bracket_01_cloudy_day/bracket_t30000ms_30s_DSC_0034.NEF",
+        "Gb": "bracket_01_cloudy_day/bracket_t30000ms_30s_DSC_0034.NEF",
+        "B": "bracket_01_cloudy_day/bracket_t30000ms_30s_DSC_0034.NEF"
+      }
+    },
+    "bracket_02_night": {
+      "levels": {
+        "R": 16383.0,
+        "Gr": 16214.0,
+        "Gb": 16209.0,
+        "B": 16383.0
+      },
+      "source_frame": {
+        "R": "bracket_02_night/bracket_t30000ms_30s_DSC_0037.NEF",
+        "Gr": "bracket_02_night/bracket_t30000ms_30s_DSC_0037.NEF",
+        "Gb": "bracket_02_night/bracket_t30000ms_30s_DSC_0037.NEF",
+        "B": "bracket_02_night/bracket_t30000ms_30s_DSC_0037.NEF"
+      }
+    }
+  },
+  "metadata_white_level": 16383
+}
