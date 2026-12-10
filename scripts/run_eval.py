@@ -488,6 +488,7 @@ def _score(meta, ref_crops, excl_crops, patches, levels, defect, methods_op, gai
 
     out = {"methods": {}, "gain": gain}
     per_patch = []
+    per_patch_all: dict[str, list] = {}
     pred = {"M3": [], "B1": []}
     for name in methods:
         rows = []
@@ -500,6 +501,9 @@ def _score(meta, ref_crops, excl_crops, patches, levels, defect, methods_op, gai
             raw = error_parts(_plane(m * gain, p.channel), _plane(r, p.channel), _plane(v, p.channel), _plane(mask, p.channel))
             parts["e_raw"] = raw["e"]
             rows.append(parts)
+            per_patch_all.setdefault(name, []).append(
+                {"box": list(win), "channel": p.channel, **{k: float(parts[k]) for k in ("e", "bias", "scatter")}}
+            )
             if with_prediction and name in pred and "weights" in results[name][win]:
                 res = results[name][win]
                 var = predicted_merge_variance(res["weights"], meta["nominal"] if name == "M3e" else meta["times"],
@@ -532,6 +536,11 @@ def _score(meta, ref_crops, excl_crops, patches, levels, defect, methods_op, gai
     if with_prediction:
         out["predicted_noise_pct"] = {k: 100.0 * float(np.nanmedian(v)) if v else float("nan") for k, v in pred.items()}
         out["per_patch_M3"] = per_patch
+    # Same patch order for every method (patches iterated in fixed order).
+    boxes0 = [r["box"] for r in next(iter(per_patch_all.values()), [])]
+    for name, rows in per_patch_all.items():
+        assert [r["box"] for r in rows] == boxes0, f"patch order mismatch for {name}"
+    out["per_patch"] = per_patch_all
     out["_results"] = results
     out["_common"] = common
     return out
