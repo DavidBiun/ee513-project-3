@@ -13,7 +13,7 @@ from typing import Any
 import yaml
 
 ROLES = ("eval", "demo")
-FILTERS = ("none", "ND8")
+FILTERS = ("none",)
 REQUIRED_KEYS = (
     "name",
     "role",
@@ -105,7 +105,7 @@ def load_set_file(path: Path | str) -> SetConfig:
 def assert_aperture(config: SetConfig, exif_aperture: float) -> None:
     """Raise if EXIF f-number does not match ``set.yaml`` aperture.
 
-    Step 6: this catches a mislabeled folder (f/22 stand-in vs ND8 at f/11).
+    Step 6: this catches a mislabeled folder.
     """
     measured = float(exif_aperture)
     if not math.isfinite(measured) or not math.isclose(

@@ -2,7 +2,7 @@
 
 David R. Biun, EE 513. Revised from the Nov 24 proposal. Updated Dec 9 (evening) with the captures as shot and the Step 6 calibration results.
 
-**Status (Dec 10):** Steps 0, 6–16, 13b, 18–21 done. **Shipped tone map: Durand (local).** Step 13b: paired M3−M1 is a tie (−0.011 ± 0.008 pp); A−B repeatability measures noise over 6.3 stops (11–904 DN/s). Day set omitted. Evening / ND8 not shot. (Step numbers 4 and 17 are unused; the numbering is kept so cross-references stay valid.)
+**Status (Dec 10):** Steps 0, 6–16, 13b, 18–21 done. **Shipped tone map: Durand (local).** Step 13b: paired M3−M1 is a tie (−0.011 ± 0.008 pp); A−B repeatability measures noise over 6.3 stops (11–904 DN/s). Day set omitted. (Step numbers 4 and 17 are unused; the numbering is kept so cross-references stay valid.)
 
 ---
 
@@ -38,7 +38,7 @@ Ambition items carried by this story:
 | Baseline: tuned Mertens fusion                           | Quantitative baselines: single metered frame, per-patch best single frame, equal-weight merge. Mertens kept as a **display-space** comparison with default parameters                               | Mertens outputs a display image, not radiance, so the radiance metric cannot score it, and there was no criterion to tune it against                         |
 | Metric: std/mean in flat patches "against" the reference | Noise-corrected relative RMS error of merge minus reference, per patch, plus an SNR-vs-radiance curve and dynamic range in stops                                                                    | The old metric mixed within-patch texture with error vs. reference. Differencing against the reference cancels texture, so patches no longer need to be flat |
 | One reference stack (20–30 frames)                       | Four reference stacks as shot (1/60, 1/4, 4, 30 s), about 20 frames each                                                                                                                            | A single exposure cannot give a reference across the whole dynamic range                                                                                     |
-| "Tuned on one bracket, fixed on the rest" with one scene | Brackets A (tune) and B (test) of the night evaluation scene, plus the day and evening sets                                                                                                         | There must be a "rest"                                                                                                                                       |
+| "Tuned on one bracket, fixed on the rest" with one scene | Brackets A (tune) and B (test) of the night evaluation scene, plus the night and day demo sets                                                                                                        | There must be a "rest"                                                                                                                                       |
 | Alignment implied                                        | Alignment run and shifts reported (Step 7)                                                                                                                                                          | The guidelines require it                                                                                                                                    |
 | Tethered capture (digiCamControl over USB), camera never touched | Remote shutter release; shutter time changed by hand on the camera between frames | No tether cable was available. Touching the dial moved the camera slightly: up to about 1.5 px on the evaluation set and about 4.7 px during `bracket_02_night`, all measured and corrected by alignment (Steps 7, 18) |
 | No capture log                                           | Capture log per experiment (template in Step 1)                                                                                                                                                     | The guidelines require it                                                                                                                                    |
@@ -55,7 +55,7 @@ Ambition items carried by this story:
 - **Evaluation scene:** `bracket_03_night_eval`**.** Lamplight behind blackout curtains is the steadiest light available and needs no filter. One tripod setup (the camera touched only to change the shutter time) holds brackets A and B, the reference stacks, the moving-object bracket and the darks. All headline numbers come from it.
 - **Shutter times:** estimated from the data. EXIF is the starting guess and an ablation row.
 - **Ghost removal for brackets is out of scope.** The moving-object bracket is shown as a documented failure, with and without joint weights.
-- **Day set:** `bracket_01_cloudy_day`, rainy day, **f/8**, 1/60–30 s in 1/3-stop steps with four 1 s bookends. On a rainy day the window stays unclipped at f/8, 1/60 s (peak 9,221 DN), so the planned f/22 stand-in was dropped. The **ND8 reshoot is optional** (Step 22), worth it only on a sunny day for a higher-contrast set.
+- **Day set:** `bracket_01_cloudy_day`, rainy day, **f/8**, 1/60–30 s in 1/3-stop steps with four 1 s bookends. On a rainy day the window stays unclipped at f/8, 1/60 s (peak 9,221 DN), so the planned f/22 stand-in was dropped.
 - **Second night scene:** `bracket_02_night`, a demonstration set (one 1/3-stop bracket, no reference stacks) with the largest dynamic range: more than 17 stops, and a bulb that clips even at 1/60 s.
 - **Every set is described by a config file** (`images/<set>/set.yaml`). Nothing scene-specific is hard-coded, so a new set is a new config plus one command.
 - **Files are renamed** `<role>_t<ms>_<shutter>[_k<index>]_<DSC number>` (for example `ref_t30000ms_30s_k08_DSC_0085.NEF`), with `rename_map.csv` in each folder. The DSC number keeps the shot order.
@@ -222,8 +222,6 @@ project_3/
 │   ├── bracket_01_cloudy_day/  # day demo: rainy, f/8, 1/3-stop, 4 bookends (shot)
 │   ├── bracket_02_night/       # night demo: 1/3-stop, >17 stops, no references (shot)
 │   ├── bracket_03_night_eval/  # EVALUATION: brackets A/B, 4 ref stacks, moving, darks (shot)
-│   ├── evening/                # optional (template only)
-│   └── day_nd8/                # optional ND8 reshoot (template only)
 ├── sample/                   # small committed crop bracket (.npz, a few MB) + its EXIF table
 ├── src/
 │   ├── isp/                  # vendored from Project 2
@@ -264,7 +262,6 @@ Captures come first: code can be written later, but a scene can't be photographe
 7. ✅ Steps 8–13 on `bracket_03_night_eval` (linearity and times, noise model, merges, evaluation; operating point frozen).
 8. ✅ Steps 14–16, 18–21 (colour, tone maps, Mertens; demo `bracket_02_night` prepared and realigned; ship Durand; CLI and timing; tests; report and packaging). Day set omitted.
 9. ✅ Step 13b (paired M3 − M1, A−B repeatability).
-10. Optional: evening set; ND8 day reshoot (Step 22).
 
 ## Step 0: Repo setup (do it now, before shooting)
 
@@ -275,11 +272,11 @@ Captures come first: code can be written later, but a scene can't be photographe
 5. **Per-set config** (`src/hdr/config.py`). Each set folder gets a `set.yaml`, and every script takes a set name rather than paths or coordinates:
 
 ```yaml
-name: day_nd8
+name: bracket_02_night
 role: demo                 # eval | demo
-folder: images/day_nd8
-aperture: 11               # asserted against EXIF
-filter: ND8                # none | ND8; informational, appears in figures
+folder: images/bracket_02_night
+aperture: 8                # asserted against EXIF
+filter: none               # informational, appears in figures
 frames:                    # roles from the capture log; files not listed are ignored
   bookend: [DSC_0101.NEF, DSC_0114.NEF]
   bracket_A: [DSC_0102.NEF, ..., DSC_0113.NEF]
@@ -299,13 +296,13 @@ If the tripod stays in place between two sessions of the same scene, the crop bo
 
 ## Step 1: Capture preparation
 
-**Gear:** D5200 with the 18–55 VR, a heavy tripod, a remote shutter release, gaffer tape, a lens cloth. **As shot:** no tether cable was available, so the shutter time was changed by hand on the camera between frames (the planned digiCamControl tether was not used). An ND8 52 mm filter only for the optional sunny-day reshoot; nothing else is needed. Bring a spare battery, or run on AC: the reference stacks are long.
+**Gear:** D5200 with the 18–55 VR, a heavy tripod, a remote shutter release, gaffer tape, a lens cloth. **As shot:** no tether cable was available, so the shutter time was changed by hand on the camera between frames (the planned digiCamControl tether was not used). Bring a spare battery, or run on AC: the reference stacks are long.
 
 **Camera:** apply the settings table in 1.7. Then:
 
 1. Compose. Pick one focal length and tape the zoom ring.
 2. In live view, magnify to 100% on the main subject, focus manually, and tape the focus ring.
-3. Choose the aperture: **f/8** for every set (the rainy day included); **f/11 + ND8** only for an optional sunny-day reshoot. Keep it constant within a set.
+3. Choose the aperture: **f/8** for every set (the rainy day included). Keep it constant within a set.
 4. **Shutter test:** fire two frames with the remote at different shutter times (set by hand on the dial). Confirm that the EXIF ExposureTime differs and that ISO = 100 in both. Turn the dial gently and wait a moment before each exposure: every touch can move the camera a little, which Step 7 has to measure.
 5. **Find the bracket range** (1-stop steps from this list: 1/60, 1/30, 1/15, 1/8, 1/4, 1/2, 1, 2, 4, 8, 15, 30 s):
    - Shortest: the brightest region you care about is not blinking in the highlight display. JPEG-based blinkies clip before the raw does, so this is conservative. Never shorter than 1/60 s.
@@ -320,7 +317,7 @@ Date, start–end time:
 Camera: Nikon D5200, AF-S DX 18–55 f/3.5–5.6G VR @ __ mm, VR OFF, MF (taped)
 Control: remote shutter release; shutter time set by hand on the camera (no tether)
 Settings: M, ISO 100 (Auto ISO OFF), f/__, NEF (compression: __), ADL OFF, LENR OFF, WB Daylight
-Filter: none / ND8 (brand, model)
+Filter: none
 Support: tripod __, exposure delay / live view: __
 Scene: what is in frame; brightest region; darkest region; known clipped speculars
 Light: sun / sky (clear, overcast) / lamps (type: incandescent, LED, fluorescent)
@@ -349,19 +346,17 @@ Sequence (same composition throughout; the camera is touched only to change the 
 8. **Moving-object bracket:** 5–7 frames across the range, with something moving (a desk fan, a hand waving a colored card, a swinging object on a string). Log what moved and in which frames. In a still room, *you* make the change: what breaks a merge is a scene that differs **between frames**, so moving a colored object between shots works. Put it near the lamp, where channels clip at different exposures. Shoot it last, before the darks, so a bumped tripod can't spoil the stacks.
 9. **Two lens-cap darks** at the longest exposure, for the hot-pixel mask.
 
-## Step 3: Capture the day and evening sets
+## Step 3: Capture the day set
 
-These are window scenes with indoor and outdoor light. If a day set will be reshot (ND8) or paired with an evening set, keeping the same tripod position makes the best side-by-side figures, and the `set.yaml` crop boxes carry over. Mark the leg positions with tape on the floor. For each set: bookend, bracket, bookend.
+A window scene with indoor and outdoor light: bookend, bracket, bookend.
 
 - **Day (shot,** `bracket_01_cloudy_day`**):** rainy day, f/8, WB Cloudy, 1/60–30 s in 1/3-stop steps (34 frames + four 1 s bookends). The 1/60 s frame peaks at 9,221 DN, so the window is unclipped. The bookends show the rainy light moving: 1.000, 0.921, 0.824, 0.865 (`validation/bookend_drift.json`, common mask), so down to −17.6% within two minutes. The per-frame effective exposure absorbs that (Step 8). DSC_0025 was deleted (camera touched); 1/8 s was shot twice.
-- **Day ND8 reshoot (optional):** only on a sunny day. ND8 on, f/11. See Step 22.
-- **Evening (dusk, today):** no filter, f/8. Light changes during the bracket. That's useful: the drift behaves like scene motion and is the natural demonstration for joint weights (Step 11). Shoot the bracket as quickly as digiCamControl allows, and keep the bookends.
 
 ## Step 5: Check before leaving each scene
 
 1. Open the first and last frames of every bracket at 100% on the laptop and confirm focus. This is the guidelines' check.
 2. Confirm that ISO, f-number and focal length are identical across the set (a quick exiftool table).
-3. Compute the bookend ratio (mean over a large unclipped region). If drift is over 0.5% on the night evaluation scene, find the cause and reshoot. On the day and evening sets, just log the drift.
+3. Compute the bookend ratio (mean over a large unclipped region). If drift is over 0.5% on the night evaluation scene, find the cause and reshoot. On the day set, just log the drift.
 4. Confirm that the shortest frame has the highlights you care about unclipped.
 5. Copy the NEFs off the laptop to a second location.
 
@@ -449,7 +444,7 @@ These are window scenes with indoor and outdoor light. If a day set will be resh
 - **Linearity re-fits:** with the ratio times, intercepts −2.7 to +0.7 DN (independent of the patches above 0.1 s; −7.4/−2.9/−2.5% left at 1/60/1/30/1/15 s). With the final times, −1.3 to +1.1 DN, 25/32 within 2 SE, shared rms 0.003 (circular below 0.1 s, since the patches set those times).
 - **Interpretation:** 15 and 30 s are long; the short stops are power-of-two to about 1.5%. From 2 s up each stop is about 0.6% more than ×2 in both brackets, which can't be told apart from mild nonlinearity at high signal; it doesn't matter to the merge.
 
-**Shutter times vs. effective exposures (daylight sets):** under changing daylight, the ratio-of-sums estimate measures the *effective* exposure of each frame (shutter time × light level at that moment), not the shutter time. That's what the merge needs, because it absorbs light drift that is uniform across the frame. But it isn't a shutter calibration. **Measure the shutter times on the night set only** (steady lamps) and report them from there. In the day and evening sets, the estimated effective exposure divided by the night-measured shutter time is the light-drift curve; plot it against the bookends. The correction assumes the drift is the same everywhere in the frame. That holds for daylight-only regions, but not where lamplight and daylight mix, so mixed regions keep some residual error (show a crop if visible).
+**Shutter times vs. effective exposures (daylight sets):** under changing daylight, the ratio-of-sums estimate measures the *effective* exposure of each frame (shutter time × light level at that moment), not the shutter time. That's what the merge needs, because it absorbs light drift that is uniform across the frame. But it isn't a shutter calibration. **Measure the shutter times on the night set only** (steady lamps) and report them from there. In the day set, the estimated effective exposure divided by the night-measured shutter time is the light-drift curve; plot it against the bookends. The correction assumes the drift is the same everywhere in the frame. That holds for daylight-only regions, but not where lamplight and daylight mix, so mixed regions keep some residual error (show a crop if visible).
 
 **Light dips (eval session, found Dec 9):** 11 frames are uniformly dimmer than their stack. They're listed under `dim:` in `set.yaml`, with gains in `rename_map.csv`.
 
@@ -526,7 +521,6 @@ Mark any site with zero total weight and exclude it from all metrics. Usually it
 2. Set `w_i = 0` for all four sites of flagged blocks. The low threshold can stay per site.
 3. **Demonstrate it** with per-channel (M1) vs. joint (M2) crops:
    - **Moving-object bracket:** M1 shows false color on the moving part (the guidelines' warning); M2 shows a neutral ghost. The ghost remains, which is honest: ghost removal is out of scope.
-   - **Evening set:** light drift during the bracket produces color fringes on colored highlights under M1, and much smaller ones under M2.
    - **Static evaluation scene:** quantify hue error vs. the reference on a saturated colored highlight (for example a colored lampshade or an orange or red object near clipping), M1 vs. M2.
 
 **Done (**`joint_clip_mask`**,** `hat_weight_joint`**,** `merge_hat_joint`**;** `calib.fill_defects`**;** `scripts/run_merge_v2.py`**;** `tests/test_joint_false_color.py`**):**
@@ -537,7 +531,7 @@ Mark any site with zero total weight and exclude it from all metrics. Usually it
 - **Moving bracket** (6 × 2 s, dim frame dropped; 320 × 320 crop): **90 → 3** false-color pixels (M1 → M2); M1 and M2 differ on only 469 sites. The ghost remains, neutral: the object mixed with the darker background, not a filled hole (3 filled sites). `validation/merge_v2_moving.png`.
 - **Static highlight** (bracket A vs the 1/4 s stack at its Step 8 time, 0.2464 s): **no false color** in M1, M2 or the reference (0 pixels); chroma error vs the reference 0.0130 (M1) vs 0.0132 (M2). Expected: with aligned frames and correct times each channel's estimate is unbiased, so joint clipping has nothing to remove; it only changes 12 % of the crop's sites. `merge_v2_highlight.png`.
 - **Cost of M2 on bracket A** (Project 1 noise model on the measured frames): it removes 35 % of the 30 s frame's hat weight and 13 % of the 15 s frame's; 21 % of sites lose more than 10 % predicted SNR (16 % lose more than 25 %; median loss there 30 %). Most of it comes from the one-block dilation around near-clip blocks in the long frames. **Step 12 decision:** keep the dilation (needed for demosaic consistency); soft predicted cuts already recover most of the cost.
-- **Evening:** not shot (template only). Day window is unclipped at 1/60 s, so it is a weak joint-clip demo.
+- The day window is unclipped at 1/60 s, so the day set is a weak joint-clip demo.
 - Bracket A fills: M1 41 sites, M2 245 (the bulb's neighbours). `test_joint_false_color` (5) passes: the original 3, plus a hot pixel not triggering the mask and the defect fill.
 - **Rerun at the frozen operating point** (`lo` = 10, `hi` = 0.85): moving-crop false-color pixels **55 → 2** (M1 → M2), M1 ≠ M2 on 335 sites; static highlight still 0 / 0 / 0 px, chroma error 0.0129 / 0.0131; M2's cost falls with the higher `hi`: 31 % of the 30 s and 6 % of the 15 s hat weight removed, **18 %** of sites lose more than 10 % predicted SNR (median loss there 30 %); fills M1 31, M2 196.
 
@@ -552,7 +546,7 @@ Var[M] ≈ 1 / Σ_i w_i                           (predicted noise map, in (DN/s
 
 1. **Φ̃ is the first-pass M2 result, smoothed** with a 3×3 box on each color plane (quarter resolution), leaving defect sites (zeros in M2) out of the average. The weights must not depend on the pixel's own noisy value, or the bright-noise draws get down-weighted and the result is biased low.
 2. Thresholds use the **predicted** value `t_i·Φ̃` (selection-bias fix, 1.7), **per site**. Sites that actually saturated are still rejected. Joint 2×2-block cuts are a switch (M3j), not the default: they cost noise on a static scene (below).
-3. Save `Var[M]` with the radiance map. It gives the predicted SNR curve in Step 13 and lets the day and evening sets have predicted noise maps even without a reference.
+3. Save `Var[M]` with the radiance map. It gives the predicted SNR curve in Step 13 and lets the demo sets have predicted noise maps even without a reference.
 
 The intuition, worth one sentence in the report: hat weights treat a short frame and a long frame equally when their raw values are equal, but the long frame collected more photons per unit radiance, so the optimal weights trust it more. That's the source of the gain.
 
@@ -673,7 +667,7 @@ Input: the frames of `bracket_03_night_eval` / `bracket_B` (all 12, none blurred
 
 ## Step 18: Generalization to the demo sets (and the ship decision) — done (night); day omitted
 
-**Done on `bracket_02_night`:** alignment → `validation/alignment_bracket_02_night.json` (target: the 1 s step `bookend3` alone, `--max-spread 1.5`; all 12 `bracket_full` frames trusted, shifts −1.1 to +4.1 px; see the review below); times → `validation/shutter_times_bracket_02_night.json` (15/30 s long as on eval: 16.24 / 32.77 s; shorts from the eval-set table); colour (WB R 1.136 / B 3.700); crops in `set.yaml`; tone maps (12.53 stops p0.1–p99.9, Durand k = 0.66); Mertens; `validation/demo_bracket_02_night.png`. **Ship Durand** (see Step 15; rechecked after the realignment). `bracket_01_cloudy_day` omitted for time. Evening and ND8 not shot.
+**Done on `bracket_02_night`:** alignment → `validation/alignment_bracket_02_night.json` (target: the 1 s step `bookend3` alone, `--max-spread 1.5`; all 12 `bracket_full` frames trusted, shifts −1.1 to +4.1 px; see the review below); times → `validation/shutter_times_bracket_02_night.json` (15/30 s long as on eval: 16.24 / 32.77 s; shorts from the eval-set table); colour (WB R 1.136 / B 3.700); crops in `set.yaml`; tone maps (12.53 stops p0.1–p99.9, Durand k = 0.66); Mertens; `validation/demo_bracket_02_night.png`. **Ship Durand** (see Step 15; rechecked after the realignment). `bracket_01_cloudy_day` omitted for time.
 
 **Review (Dec 10): the first alignment was wrong.** The review found red/blue/yellow outlines on the plant leaves against the lamp-lit wall (`validation/wb_check/check18_fringe.png`) and traced a misalignment, below. The misalignment was real and is fixed, but it was **not** the cause of the outlines (see *After the rerun*).
 - Cause: the camera moved during this session. Bookends 2 and 4 sit about 4.7 px (x) from bookend 3, and the bracket frames sit at 0–4 px. The target was the mean of the four bookends, a double image, so five short frames came out untrusted (left unwarped) and the trusted shifts were biased.
@@ -683,7 +677,7 @@ Input: the frames of `bracket_03_night_eval` / `bracket_B` (all 12, none blurred
 - **The outlines remain** (`validation/failure_edge_fringe.png`: Reinhard, Durand, Mertens). They are already in the linear radiance as thin orange/blue edges where a dark leaf meets a wall about 100× brighter (demosaic across an extreme edge, plus up to about 1 px of lateral colour); a linear render of the same crop with MHC, bilinear or the hybrid all show them at a similar level (`validation/wb_check/check18_demosaic_fringe.png`). Reinhard pushes the wall to near white, which makes them vivid; Durand keeps the wall grey and shows them faintly; Mertens least. They go in the report as a fabrication item (colour invented at extreme edges), not as a registration failure.
 - Rerun chain: `run_align.py --set bracket_02_night --roles bookend bracket_full --target-role bookend --target-files bookend3_t01000ms_1s_DSC_0021.NEF --max-spread 1.5 --out validation/alignment_bracket_02_night.json`, then `run_shutter_times.py` (`--check-role none --ref-roles none`), `run_color.py`, `run_tonemap.py`, `fig_tonemap.py`, `run_mertens.py`, `fig_mertens.py`, `fig_demo_sets.py`, each with this set's `--alignment` / `--times` files.
 
-**Order (as planned):** `bracket_02_night` first (lamps, steady light, a bulb clipped in every frame: the set that decides the tone map), then `bracket_01_cloudy_day` (daylight preset, 17.6 % light drift). If time runs short, the night set alone is enough for the ship decision; the day set then becomes one figure or a stated omission. Evening and ND8 are not shot: drop them from the report.
+**Order (as planned):** `bracket_02_night` first (lamps, steady light, a bulb clipped in every frame: the set that decides the tone map), then `bracket_01_cloudy_day` (daylight preset, 17.6 % light drift). If time runs short, the night set alone is enough for the ship decision; the day set then becomes one figure or a stated omission.
 
 **Don't overwrite the evaluation set's files.** `validation/alignment.json` and `validation/shutter_times.json` hold `bracket_03_night_eval`, and every later script reads them by default. Write the demo sets to their own files and pass them explicitly:
 - `validation/alignment_<set>.json`, `validation/shutter_times_<set>.json`;
@@ -781,26 +775,3 @@ Input: the frames of `bracket_03_night_eval` / `bracket_B` (all 12, none blurred
 - `results3.template.json` → `results3.json`, in the same style as Project 2.
 - Resume line.
 - A final single PDF: report + statement + repo URL. Check that the repo is public and that the URL works logged out.
-
-## Step 22 (optional): ND8 day reshoot and rerun
-
-**Status:** optional since Dec 9. The rainy-day set at f/8 is unclipped at 1/60 s, so nothing in the report depends on this. Do it only on a sunny day, for a higher-contrast day set.
-
-By now the pipeline is frozen and tested. This is capture plus one command.
-
-1. **Before shooting:** screw on the ND8 and look through live view for an X-shaped pattern or a strong color cast. A fixed ND shouldn't have either; if it does, note it. Clean the filter.
-2. **Shoot** per Steps 1 and 3: same tripod position (tape marks), same focal length (taped), f/11, ISO 100, shortest frame 1/60 s. Check that the brightest region is unclipped at 1/60. Bookend, bracket, bookend. Run the Step 5 checks before packing up.
-3. **Capture log:** `images/day_nd8/capture_log.md`, with the filter brand and model.
-4. **Config:** copy `images/bracket_01_cloudy_day/set.yaml` to `images/day_nd8/set.yaml`, then change `name`, `folder`, `aperture: 11`, `filter: ND8`, and the `frames` lists. Keep the crop boxes if the composition matches; check one crop by eye. Point `wb_patch` at the daylight gray card (below).
-
-**Gray cards.**
-
-- **White balance:** put one card in the scene, lit by daylight near the window, and use it as `wb_patch`. This replaces the Daylight preset for the day set and corrects any ND color cast automatically.
-- **The mixed-light problem, measured:** if you have two cards, put the second one under lamplight deeper in the room. The difference in chromaticity between the two cards in the radiance map (for example the R/G and B/G ratios, or the angle between them) shows that no single white balance is correct for the scene. One number and one sentence for the Step 14 decision.
-- **ND8 check:** before the bracket, shoot the card twice at the same aperture: without the filter at a short time (daylight doesn't flicker, so shorter than 1/60 is fine here) and with the filter 3 stops longer. The ratio of the card's mean per channel, after dividing by the estimated times, gives the filter's actual strength in stops and its per-channel transmission. You learn whether an ND8 is really 3.0 stops and whether it's neutral, and it gives you a measured line for the capture log.
-- **Tonight:** use a sheet of white printer paper as the neutral patch for the night and evening sets. Under lamps that's fine. In daylight, the paper's optical brighteners fluoresce slightly blue, which is another reason to use the card for the day set.
-
-5. **Run:** `uv run python scripts/reproduce.py --set day_nd8`. Shutter-time estimation, alignment, merge, tone map and figures all rerun from the data; the operating point stays frozen. The f-number assertion catches a mislabeled folder.
-6. **The rainy (f/8) vs. sunny ND8 figure** (only if same tripod position): the same crops from both sets, with three numbers: the fraction of clipped sites in the shortest frame, sharpness (for example mean gradient magnitude on the same textured crop), and the median predicted SNR from `Var[M]`. One sentence on what the extra contrast changes.
-7. **Update the report:** add `day_nd8` as a demo set next to `bracket_01_cloudy_day`, and rerun `pytest` and the smoke test.
-8. **If the filter doesn't arrive or the weather is bad:** ship with `bracket_01_cloudy_day`. Nothing else changes; the headline numbers never depended on the day set.

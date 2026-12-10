@@ -11,8 +11,8 @@ Defect sites (zero weight, left at 0 by the merge) are filled from same-channel
 neighbours before any demosaic, and crops are demosaiced with a margin. False color
 is reported as pixel counts relative to local luminance, not only as a crop mean.
 
-Evening is not shot yet; the day set's window is unclipped at 1/60 s so it is a
-weak joint-clip demo. Writes ``validation/merge_v2.json`` and ``merge_v2_*.png``.
+The day set's window is unclipped at 1/60 s, so it is a weak joint-clip demo.
+Writes ``validation/merge_v2.json`` and ``merge_v2_*.png``.
 """
 
 from __future__ import annotations
@@ -144,7 +144,6 @@ def main() -> int:
         "set": args.set,
         "lo_dn": lo,
         "hi_fraction": hi_fraction,
-        "evening": "not shot (template only)",
         "false_color_index": "max(0, B - max(R,G)) + max(0, min(R,B) - G) on demosaiced camera RGB "
         "(defects filled); counts are pixels where it exceeds 5 % / 20 % of the mean of R, G, B",
         "reference_1_4s_time_s": ref_t,
