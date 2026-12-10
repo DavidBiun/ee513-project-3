@@ -29,11 +29,19 @@ EE 513 Introductory Image Processing}
 I built a classical HDR pipeline for raw NEF brackets from a Nikon D5200 on a tripod (remote shutter release, shutter time set by hand between frames), weighted by the Project~1 noise model. The merge is a weighted average of radiance on the Bayer mosaic, demosaiced once with a hybrid Malvar--He--Cutler / bilinear path. On the night evaluation set, noise-optimal merge M3 reaches $e(p)=0.69\pm0.29$\,\% against $3.8\pm2.6$\,\% for one metered frame, and about 25 vs 14 stops of predicted dynamic range at SNR\,1 (24 with the measured long-exposure dark noise). Durand local tone mapping ships (chosen on \texttt{bracket\_02\_night}).
 \end{abstract}
 
+\clearpage
 \section{Pipeline and calibration}
 
-NEF brackets are loaded as an RGGB mosaic, aligned per color plane, given estimated shutter times, merged, demosaiced once, and tone mapped for display. ISO is 100 on every frame. Constants carried from Project~1: black $0$, $K=0.4423$\,DN/$e^-$, read noise $\sigma_r^2=1.01$\,DN$^2$. Per-channel saturation is taken from the histogram pile-up (R/B 16383, Gr/Gb 16199\,DN).
+Every frame is ISO\,100, f/8, raw NEF, loaded as an RGGB mosaic (Fig.~\ref{fig:pipeline}). Calibration:
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{Black level} 0\,DN from the metadata, confirmed by the linearity intercepts to about 1\,DN (Section~3).
+\item \textbf{Saturation} per channel from the histogram pile-up: R and B 16383\,DN, Gr and Gb \textbf{16199}\,DN. The metadata white level (16383) is wrong for green; a single threshold would turn blown highlights magenta.
+\item \textbf{Defect mask:} 16,569 sites (0.07\,\%), Project~1's map plus warm pixels above 32\,DN in both 30\,s lens-cap darks.
+\item \textbf{Noise model} from Project~1: $K=0.4423$\,DN/$e^-$, $\sigma_r^2=1.01$\,DN$^2$, checked on the new reference stacks (Section~6). The 30\,s darks, shot at the end of a long session, show more: frame-to-frame variance 4.0\,DN$^2$ (a lower bound; 47\,\% of values clip at 0) and a fixed pattern of 3.3\,DN rms, which only matters in the deepest shadows (Section~8).
+\end{itemize}
+Shifts are measured on the Gr plane and applied to every colour plane; shutter times are estimated from the frames themselves (Section~4).
 
-\begin{figure}[ht]
+\begin{figure}[!h]
 \centering
 \resizebox{\linewidth}{!}{\input{pipeline_tikz.tex}}
 \caption{The pipeline. Orange steps use measurements of this camera: the shutter times are estimated from the frames (EXIF is only the starting guess), and the merge weights come from the Project~1 noise model. The merge also predicts each site's variance, which the evaluation checks.}
@@ -56,17 +64,73 @@ Set & Light & Filter & Role \\
 \end{tabular}
 \end{center}
 
-\section{Linearity}
+\section{Linearity: is a raw value proportional to light $\times$ time?}
 
-On bracket~A (power-of-two times), median $|b|=1.2\pm1.1$\,DN (27 of 32 intercepts within 2\,SE): black level right to about 1\,DN. Dark and bright patches differ by $+0.1$\,\%: no brightness dependence above about 1\,\%. See \texttt{validation/linearity\_mean.png}, \texttt{linearity\_residual.png}.
+The merge turns every frame into radiance by dividing its raw value by its exposure time, $x/t$, and averages the results. That is only valid if, for a fixed point in the scene, the raw value is a straight line through the origin in $t$: $x = K\,\Phi\,t$ (plus a black level of 0). Three things would break it, and each leaves a different fingerprint:
+\begin{itemize}\setlength\itemsep{0pt}
+\item a \emph{wrong black level} adds an offset; divided by a short $t$, it biases the short frames' radiance;
+\item a \emph{nonlinear sensor} bends the line with brightness, so two frames of the same point disagree and the merge averages inconsistent values;
+\item \emph{wrong exposure times} shift every point recorded at that time by the same fraction, whatever its brightness.
+\end{itemize}
 
-\section{Shutter times}
+On \emph{bracket~A}, the first of the two identical whole-stop brackets in the evaluation session (1/60--30\,s, 12 frames; 11 after dropping a blurred 1/4\,s frame), eight flat 128\,px patches per colour plane (32 in all, spanning about 6 stops of scene radiance) were followed through every frame in which their mean lies between 20\,DN and 0.7\,$S$. Each patch's mean was fitted against time twice, through the origin and with a free intercept, weighted by the inverse noise variance $1/(K\bar x+\sigma_r^2)$ so the brightest frame does not dominate. The residuals of the origin fit separate the three causes: an error \emph{shared by all patches} at one time is the time; an error that \emph{depends on brightness} is the sensor.
 
-Frames $\ge0.1$\,s from adjacent-pair ratios, anchored at 1\,s; shorter stops from even linearity patches. On A, 15 and 30\,s run $+8.4$ and $+8.7$\,\% long; bracket~B and the 30\,s reference stack give the same times within 0.4--0.5\,\%, and B agrees with A within 0.65\,\% on the non-dip frames. Stack jitter 0.16--0.35\,\%.
+\textbf{Result 1: the labelled exposure times are wrong, not the sensor.} With the EXIF times, the points fall up to 9\,\% below their lines at 1/60--1/15\,s and 2\,\% above at 15--30\,s, and every patch moves together, bright and dark alike: the median over patches (the shared part) is 5.7\,\% rms (Fig.~\ref{fig:linearity}, left). Reading 1/60, 1/30, 1/15, 15 and 30\,s as the powers of two 1/64, 1/32, 1/16, 16 and 32\,s cuts the shared part to 1.2\,\% (middle), and the times estimated in Section~4 to 0.4\,\% (right). So the shutter's real times differ from its labels by several percent, enough to leave a brightness step wherever the merge hands a region from one exposure to the next, and Section~4 measures them from the frames instead.
 
-\section{Alignment}
+\textbf{Result 2: the black level is right to about 1\,DN.} With power-of-two times the free intercepts have median $|b| = 1.2\pm1.1$\,DN (27 of 32 within 2 standard errors of 0); with the final estimated times (Section~4) they lie between $-1.3$ and $+1.1$\,DN (25 of 32). That is the size of the read noise ($\sigma_r\approx1$\,DN), and too small to need a correction. An offset of 1\,DN only matters where a frame records a few DN, which in the merge means the deepest shadows, where it is a few percent and still below the noise; the short frames, where an offset would be divided by a small $t$, are used only for bright sites recorded at thousands of DN.
 
-Every frame is measured directly against one session target on Gr (upsampled phase correlation on textured tiles, median shift, trusted when the tile spread is small). Evaluation set: the mean of six steady 4\,s frames; max trusted motion 1.49\,px; edge mismatch falls 55--63\,\% after the shift; untrusted and blurred frames stay unwarped. \texttt{bracket\_02\_night}: the camera moved about 4.7\,px during the session (there was no tether, so the shutter time was changed by hand on the camera between frames), so the mean of its bookends was a double image and five short frames came out untrusted. Aligned instead to its single 1\,s bracket frame, all 12 frames are trusted (shifts $-1.1$ to $+4.1$\,px) and the residual local misregistration is at most about 1\,px.
+\textbf{Result 3: the response is linear within about 1\,\%.} The part of the residual that differs between patches does not depend on brightness: dark patches ($<60$\,DN) minus bright ones $+0.1$\,\%, and with the final times what remains is 0.4\,\% shared and 0.9\,\% between patches over 20\,DN to 0.7\,$S$, with no ordering by brightness (the colours in Fig.~\ref{fig:linearity} are mixed at every time). Raw values can therefore go into the merge as they are, with no linearisation curve: frames of different exposure agree on the radiance of the same point to about 1\,\%, which is the assumption the merge rests on.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{linearity_times.png}
+\caption{The same measurements in all three panels: for each of the 32 patches of bracket~A, how far each frame's mean falls from the patch's best line through the origin, coloured by the patch's brightness. Only the exposure times used in the fit change: the labelled times (left), the labels read as powers of two (middle), and the times estimated from the frames (right, Section~4). With the labels, every patch is off by the same amount at a given time (the black median line steps from $-9$ to $+2$\,\%): the times are wrong, not the sensor. With the estimated times the shared part is 0.4\,\%, and at every time bright and dark patches are mixed, so the response does not depend on brightness.}
+\label{fig:linearity}
+\end{figure}
+
+\section{Shutter times: how long was each frame really exposed?}
+\label{sec:times}
+
+The merge divides every frame by its exposure time, so an error in $t$ becomes the same error in the radiance of every pixel that frame records. Where the weights hand a region over from one frame to the next, a time that is off by a few percent leaves a brightness step, and the overall level of the merge moves with the frames that carry the most weight. Section~3 showed that the labelled times are off by several percent, so the times were measured from the frames themselves.
+
+For a static scene under steady light, two adjacent frames see the same radiance, so the ratio of their sums over the sites that are well exposed in both (200\,DN to 0.7\,$S$, outside the defect mask) is the ratio of their times. The ratios of bracket~A were chained from 1\,s, which is taken as exact; the anchor only sets the unit of radiance, not the relative times the merge depends on. Below 0.1\,s the only sites well exposed in adjacent frames are lamp edges, where a sub-pixel shift moved the ratios by 2--4\,\%, so the three shortest times come instead from the flat linearity patches (their slopes from the longer frames) and are flagged low confidence. The blurred 1/4\,s frame of A was replaced by the same step of bracket~B. Bracket~B and the four reference stacks were measured the same way as independent checks.
+
+\textbf{Result 1: the labels are rounded names, and the longest times run long.} From 1/8 to 8\,s the measured times are within 1.2\,\% of their labels (Table~\ref{tab:times}). The 15 and 30\,s frames run 8.4 and 8.7\,\% long, and 1/60--1/15\,s run 6--8\,\% short: the shutter steps in powers of two (16, 32\,s; 1/64, 1/32, 1/16\,s), and the 15 and 30\,s frames are another 1.6--1.9\,\% longer still. The measurement repeats: bracket~B gives the same times within 0.65\,\% (apart from two frames dimmed by a dip in the room light, which are corrected as light changes), and the 4 and 30\,s reference stacks agree within 0.5\,\%. Only the short end is less certain, to about 2\,\%, and the short frames are used only for the brightest sites. Every merge uses these measured times, which are known to about 0.5\,\% where nearly all of the merge's weight sits; with them the shared residual in Fig.~\ref{fig:linearity} (right) falls to 0.4\,\%.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{rrrrl}
+\toprule
+Label (s) & Measured (s) & vs label & vs power of two & Source \\
+\midrule
+1/60 & 0.01537 & $-7.8$\,\% & $-1.6$\,\% & patches (low confidence) \\
+1/30 & 0.03077 & $-7.7$\,\% & $-1.5$\,\% & patches (low confidence) \\
+1/15 & 0.06246 & $-6.3$\,\% & $-0.1$\,\% & patches (low confidence) \\
+1/8 & 0.1247 & $-0.2$\,\% & & ratio chain \\
+1/4 & 0.2517 & $+0.7$\,\% & & ratio chain (bracket~B) \\
+1/2 & 0.4993 & $-0.1$\,\% & & ratio chain \\
+1 & 1 & anchor & & \\
+2 & 1.996 & $-0.2$\,\% & & ratio chain \\
+4 & 4.020 & $+0.5$\,\% & & ratio chain \\
+8 & 8.091 & $+1.1$\,\% & & ratio chain \\
+15 & 16.26 & $+8.4$\,\% & $+1.6$\,\% & ratio chain \\
+30 & 32.62 & $+8.7$\,\% & $+1.9$\,\% & ratio chain \\
+\bottomrule
+\end{tabular}
+\caption{Exposure times of bracket~A measured from the frames.}
+\label{tab:times}
+\end{table}
+
+\textbf{Result 2: getting the times right matters more than the choice of weights.} Merging bracket~B with the EXIF times (M3e), and otherwise the same as M3, raises the merge's level by 6.6\,\% and the error $e(p)$ by $+2.29$ points (95\,\% CI $[1.91, 2.68]$), from 0.69 to 2.99\,\%; the difference between the noise-optimal and the hat weights is $-0.011$ points (Section~\ref{sec:ablation}). Measuring the times is the largest single gain in the pipeline, and the same estimator earns its place again on the day demo set, where it folds slow changes in the light into \emph{effective} exposures (Section~\ref{sec:demo}).
+
+\section{Alignment: did the camera move between frames?}
+\label{sec:align}
+
+The merge combines the frames site by site, so it assumes every frame sees the same point of the scene at the same pixel. The camera was on a tripod, but with no tether the shutter time was set by hand on the body between frames, which nudged it. A frame that is off by a pixel puts its record of an edge on top of another frame's record of the wall beside it, and the merge averages the two into a soft or doubled edge.
+
+Each frame is measured directly against one target per set, never chained frame to frame, so errors do not accumulate. The shift is found by upsampled phase correlation on up to eight textured tiles of the Gr plane, and the median over tiles is applied as a sub-pixel translation. It is trusted only when at least three tiles agree to within 1\,px (1.5\,px on the day set); a frame that fails, or is blurred, is merged unwarped rather than moved by a guess.
+
+On the evaluation session, aligned to the mean of six steady 4\,s frames, the motion was small (at most 1.49\,px), and the shift cut the edge mismatch against the target by 55--63\,\%. The demo sets moved more, about 4.7\,px over the night session and up to 8.2\,px on the day set, and that changed what the target has to be: on the night set the mean of the 1\,s bookends was itself a double image, and five short frames could not be matched to it. Aligned instead to a single 1\,s frame, all 12 frames were trusted and the remaining local misregistration is about 1\,px. A translation is therefore enough for these captures, and the colour outlines left at the strongest edges come from demosaicing, not from alignment (Section~\ref{sec:invent}).
 
 \section{Noise model}
 
@@ -80,6 +144,7 @@ Temporal PTC on the 1/4 and 4\,s stacks: free-$K$ fit $0.433\pm0.026$; \textbf{k
 \end{figure}
 
 \section{Ablation}
+\label{sec:ablation}
 
 Noise-corrected relative RMS error $e(p)$, mean $\pm$ sample std over 14 plane-patches on bracket~B. The reference is the mean of a tripod stack (20 $\times$ 1/60\,s, 19 $\times$ 1/4\,s, 16 $\times$ 4\,s and 17 $\times$ 30\,s after dropping dimmed frames), each patch taken from the stack that records it between 10 and 70\,\% of saturation; its residual noise (median relative standard error per site) is 1.18, 1.06, 0.35 and 0.32\,\% respectively, and $e(p)$ subtracts it. The baselines are classical and tuned on the same data: B1 (one metered frame), B2 (the best single frame per patch), and the equal-weight (B3) and hat-weighted (M1, the textbook merge) averages, whose \texttt{lo}/\texttt{hi} were tuned on bracket~A on the same grid as M3 and frozen. Frozen operating point: \texttt{lo}$=10$\,DN, \texttt{hi}$=0.85\,S$. The unpaired spread is mostly shared patch-to-patch variation; the right column is the paired difference vs M3 (pp, 95\,\% CI). M3 vs M1 is a tie (CI contains 0), as the sitewise predicted SNR ratio already said.
 
@@ -150,6 +215,7 @@ Global: extended Reinhard. Local: Durand--Dorsey (bilateral at 1/4 resolution, r
 \end{figure}
 
 \section{Demo sets}
+\label{sec:demo}
 
 \texttt{bracket\_02\_night}: alignment, effective times, wall-patch WB (R\,1.136, B\,3.700), Durand/Reinhard, Mertens, predicted-SNR demo figure (\texttt{demo\_bracket\_02\_night.png}). No reference for either demo set.
 
@@ -211,6 +277,7 @@ End to end & $37.1\pm0.1$ & $1313\pm79$ \\
 \end{figure}
 
 \section{What the pipeline can invent}
+\label{sec:invent}
 
 The merge can average moving objects into ghosts. Per-channel clipping invents colors that were never in the scene; joint clipping is the fix. Local tone mapping invents edge contrast and halos (none called artefacts on the ship crops). Demosaicing invents color at edges (Project~2): on \texttt{bracket\_02\_night} dark leaves against a wall about 100$\times$ brighter carry thin orange/blue outlines that are already in the linear radiance; Reinhard's near-white wall makes them vivid, Durand shows them faintly (Fig.~\ref{fig:fringe}). An apparent misregistration there was real and fixed, but was not their cause. Lens glare was not measured. Black-floor clipping makes the deepest shadows read brighter than they are (size from the model; M3's \texttt{lo} cut keeps such frames out). Smoothing $\tilde\Phi$ sets weights only. Exposure fusion depends on how clipped sites are shown (Step~16). Checks: reference comparison, full-resolution crops, unwarped noise-model check.
 
