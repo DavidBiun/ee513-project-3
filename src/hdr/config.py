@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 
-ROLES = ("eval", "demo", "budget")
+ROLES = ("eval", "demo")
 FILTERS = ("none", "ND8")
 REQUIRED_KEYS = (
     "name",

@@ -98,12 +98,17 @@ def compare_bracket(bracket: dict) -> dict:
         key = f"{x}_minus_{y}"
         out["pairs"][key] = paired_delta(ex, ey)
         if (x, y) == ("M3", "M1"):
-            bx = np.array([r["bias"] for r in rx], dtype=np.float64)
-            by = np.array([r["bias"] for r in ry], dtype=np.float64)
+            # |bias|: a signed difference only says which way M3 shifts, not which is better.
+            bx = np.abs(np.array([r["bias"] for r in rx], dtype=np.float64))
+            by = np.abs(np.array([r["bias"] for r in ry], dtype=np.float64))
             sx = np.array([r["scatter"] for r in rx], dtype=np.float64)
             sy = np.array([r["scatter"] for r in ry], dtype=np.float64)
             out["bias_scatter"] = {
-                "bias": paired_delta(bx, by),
+                "abs_bias": paired_delta(bx, by),
+                "signed_bias_shift": paired_delta(
+                    np.array([r["bias"] for r in rx], dtype=np.float64),
+                    np.array([r["bias"] for r in ry], dtype=np.float64),
+                ),
                 "scatter": paired_delta(sx, sy),
             }
             ratio = np.where(ey > 0, ex / ey, np.nan)
@@ -139,7 +144,7 @@ def _reading(m3_m1: dict) -> str:
 
 
 def _plot(eval_doc: dict, paired: dict, path: Path) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.4))
+    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.4), gridspec_kw={"width_ratios": [1.0, 1.1, 0.8]})
     ax = axes[0]
     b = eval_doc["bracket_B"]
     m1 = _rows(b, "M1")
@@ -162,35 +167,31 @@ def _plot(eval_doc: dict, paired: dict, path: Path) -> None:
     ax.legend(fontsize=7)
     ax.grid(True, alpha=0.3)
 
-    ax = axes[1]
-    pair_keys = [f"{x}_minus_{y}" for x, y in PAIRS]
-    labels = [f"{x}−{y}" for x, y in PAIRS]
-    x = np.arange(len(pair_keys))
-    for bracket, marker, fill in (("bracket_B", "o", True), ("bracket_A", "s", False)):
-        means = [paired[bracket]["pairs"][k]["mean"] for k in pair_keys]
-        lo = [paired[bracket]["pairs"][k]["ci_low"] for k in pair_keys]
-        hi = [paired[bracket]["pairs"][k]["ci_high"] for k in pair_keys]
-        yerr = np.vstack([np.array(means) - np.array(lo), np.array(hi) - np.array(means)])
-        offset = -0.12 if bracket == "bracket_B" else 0.12
-        ax.errorbar(
-            x + offset,
-            means,
-            yerr=yerr,
-            fmt=marker,
-            color="C0",
-            ecolor="C0",
-            markerfacecolor="C0" if fill else "white",
-            markeredgecolor="C0",
-            ms=6,
-            capsize=3,
-            label=bracket.replace("bracket_", ""),
-        )
-    ax.axhline(0, color="k", lw=0.8)
-    ax.set_xticks(x, labels, rotation=20, ha="right")
-    ax.set_ylabel("paired Δe (pp)")
-    ax.set_title("Mean paired difference ± 95% CI", fontsize=9)
-    ax.legend(fontsize=7)
-    ax.grid(True, alpha=0.3)
+    groups = (
+        (axes[1], [("M3", "M1"), ("M3", "M3j"), ("M1", "B3")], "Small effects: paired Δe ± 95% CI"),
+        (axes[2], [("M3e", "M3"), ("M3", "B1")], "Large effects"),
+    )
+    for ax, pairs, title in groups:
+        pair_keys = [f"{x}_minus_{y}" for x, y in pairs]
+        labels = [f"{x}−{y}" for x, y in pairs]
+        x = np.arange(len(pair_keys))
+        for bracket, marker, fill in (("bracket_B", "o", True), ("bracket_A", "s", False)):
+            means = [paired[bracket]["pairs"][k]["mean"] for k in pair_keys]
+            lo = [paired[bracket]["pairs"][k]["ci_low"] for k in pair_keys]
+            hi = [paired[bracket]["pairs"][k]["ci_high"] for k in pair_keys]
+            yerr = np.vstack([np.array(means) - np.array(lo), np.array(hi) - np.array(means)])
+            offset = -0.12 if bracket == "bracket_B" else 0.12
+            ax.errorbar(
+                x + offset, means, yerr=yerr, fmt=marker, color="C0", ecolor="C0",
+                markerfacecolor="C0" if fill else "white", markeredgecolor="C0",
+                ms=6, capsize=3, label=bracket.replace("bracket_", ""),
+            )
+        ax.axhline(0, color="k", lw=0.8)
+        ax.set_xticks(x, labels, rotation=20, ha="right")
+        ax.set_ylabel("paired Δe (pp)")
+        ax.set_title(title, fontsize=9)
+        ax.legend(fontsize=7)
+        ax.grid(True, alpha=0.3)
     fig.suptitle("Step 13b: paired per-patch comparison", y=1.02)
     fig.tight_layout()
     fig.savefig(path, dpi=130, bbox_inches="tight")
@@ -212,7 +213,9 @@ def main() -> int:
         "set": args.set,
         "note": (
             "δ = e_X − e_Y in percentage points on the same patches; negative favours X. "
-            "SE = sd(δ)/sqrt(n); 95% CI uses Student-t."
+            "SE = sd(δ)/sqrt(n); 95% CI uses Student-t. bias_scatter compares |bias| and scatter "
+            "(negative favours M3); signed_bias_shift is only the direction of M3's shift. "
+            "Wilcoxon drops zero differences (M3−M3j is exactly 0 on patches with no clipped block)."
         ),
         "bracket_B": compare_bracket(eval_doc["bracket_B"]),
         "bracket_A": compare_bracket(eval_doc["bracket_A"]),

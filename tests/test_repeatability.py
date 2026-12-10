@@ -76,3 +76,44 @@ def test_ratio_near_one_with_f_and_high_without():
 def test_warp_noise_factor_fractional_below_one():
     assert warp_noise_factor(0.6, 0.4) < 1.0
     assert warp_noise_factor(0.0, 0.0) == 1.0
+
+
+def _rep():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("run_repeatability", ROOT / "scripts" / "run_repeatability.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_fit_excess_recovers_constant_and_proportional_terms():
+    rep = _rep()
+    a_true, c_true = 0.02, 0.006
+    bins = []
+    for phi in (10.0, 30.0, 100.0, 300.0, 900.0):
+        var_pred = 2.0 * (0.5 * phi / 100.0)  # arbitrary prediction (both brackets)
+        excess = a_true + (c_true * phi) ** 2  # per bracket
+        var_meas = var_pred + 2.0 * excess
+        bins.append({"phi": phi, "var_meas": var_meas, "var_pred": var_pred, "ratio_se": 0.01,
+                     "excess_rel": float(np.sqrt(excess) / phi)})
+    out = rep.fit_excess(bins)
+    assert abs(out["a_dn2_per_s2"] - a_true) < 1e-6
+    assert abs(out["c_frac"] - c_true) < 1e-6
+
+
+def test_judge_bins_records_band_without_gating():
+    rep = _rep()
+    bins = [{"snr_pred": 50.0, "ratio": 1.6}, {"snr_pred": 200.0, "ratio": 4.0}]
+    all_in, rows = rep.judge_bins(bins)
+    assert all_in is False
+    assert rows[0]["judged"] and rows[0]["within_preset_band"] is False
+    assert rows[1]["judged"] is False and rows[1]["within_preset_band"] is None
+
+
+def test_dark_noise_raises_snr1_floor():
+    rep = _rep()
+    out = rep.dr_shift_stops({"temporal_var_dn2": 4.0})
+    assert out["x_snr1_dark_dn"] > out["x_snr1_model_dn"]
+    assert 0.5 < out["stops_lost"] < 1.2
+    assert rep.dr_shift_stops({"temporal_var_dn2": SR2})["stops_lost"] == 0.0

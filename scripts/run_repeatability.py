@@ -6,9 +6,13 @@ when Var[M_A] ≈ Var[M_B]/g_B² the sum and difference of two independent
 Gaussians are uncorrelated, so binning on m does not select on |d|).
 
 Prediction includes the bilinear warp factor f. High-pass σ=8 plane px removes
-light-pattern drift before the model comparison. Pass/fail: M3 ratio in 0.8–1.25
-for every bin with snr_pred < 100; accumulation with f=1 matches M3_variance;
-B1 lies in the same band.
+light-pattern drift before the model comparison.
+
+Reporting: the measured/predicted variance ratio per bin is the result. The 0.8–1.25
+band set before the run is recorded (``within_preset_band``) but is not a pass/fail
+gate; where the merges sit outside it, the excess is quantified (constant + term
+proportional to Φ) and located with single-frame A/B pairs (1, 4, 15, 30 s), each
+warped and unwarped, and with the 30 s lens-cap darks (long-exposure dark noise).
 
 Writes ``validation/repeatability.json`` and ``validation/repeatability_snr.png``.
 """
@@ -62,8 +66,13 @@ def predicted_variance(
     hi_frac: float,
     *,
     f_override: float | None = None,
+    sr2_of_t=None,
 ) -> tuple[dict[str, np.ndarray], list[float]]:
-    """Streamed Var[M] for M3 and M1, including warp factors (or f_override)."""
+    """Streamed Var[M] for M3 and M1, including warp factors (or f_override).
+
+    Weights are the merge's own (built with Project 1's σ_r²). ``sr2_of_t``, when
+    given, replaces σ_r² in the *noise* v_i only (e.g. the dark-frame noise at t).
+    """
     hi = make_hi_map(defect.shape, levels, hi_frac)
     clip = make_hi_map(defect.shape, levels, CLIP_FRACTION)
     paths, rows = bracket_rows(config, role, skip=set(config.frames.get("blurred", [])))
@@ -83,7 +92,8 @@ def predicted_variance(
         t = float(times[i])
         f = float(f_override) if f_override is not None else warp_noise_factor(dx, dy)
         f_list.append(f)
-        v = (K * t * phi + SR2) / t**2
+        sr2_true = float(sr2_of_t(t)) if sr2_of_t is not None else SR2
+        v = (K * t * phi + sr2_true) / t**2
         w3 = optimal_weights(x, t, phi, K, SR2, lo, hi, clip_level=clip, defect=defect)
         w3 = np.where(defect, np.float32(0.0), w3)
         w1 = np.where(defect, np.float32(0.0), hat_weight(x, lo, hi))
@@ -158,7 +168,7 @@ def log_bins(m_vals: np.ndarray) -> np.ndarray:
     return np.logspace(np.log10(lo), np.log10(hi), n + 1)
 
 
-def bin_stats(m, d_hp, d_raw, var_pred, keep, var_pred_nof=None) -> list[dict]:
+def bin_stats(m, d_hp, d_raw, var_pred, keep, var_pred_nof=None, var_pred_dark=None) -> list[dict]:
     mm = m[keep]
     edges = log_bins(mm)
     rows = []
@@ -172,6 +182,7 @@ def bin_stats(m, d_hp, d_raw, var_pred, keep, var_pred_nof=None) -> list[dict]:
         var_raw = float(np.var(d_raw[sel], ddof=1))
         var_p = float(np.mean(var_pred[sel]))
         var_pn = float(np.mean(var_pred_nof[sel])) if var_pred_nof is not None else float("nan")
+        var_pd = float(np.mean(var_pred_dark[sel])) if var_pred_dark is not None else float("nan")
         bias_rel = float(np.mean(d_raw[sel]) / phi) if phi else float("nan")
         ratio = var_meas / var_p if var_p > 0 else float("nan")
         ratio_nof = var_meas / var_pn if var_pn > 0 else float("nan")
@@ -201,8 +212,13 @@ def bin_stats(m, d_hp, d_raw, var_pred, keep, var_pred_nof=None) -> list[dict]:
             "var_pred_nof": var_pn,
             "ratio": ratio,
             "ratio_nof": ratio_nof,
+            "var_pred_dark": var_pd,
+            "ratio_dark": var_meas / var_pd if var_pd > 0 else float("nan"),
+            # Excess per bracket over the prediction, as a fraction of Φ.
+            "excess_rel": float(np.sqrt(max(var_meas - var_p, 0.0) / 2.0) / phi) if phi else float("nan"),
             "ratio_se": float(se_var / var_p) if var_p > 0 else float("nan"),
-            "ratio_quadrant_std": float(np.std(ratios_q, ddof=1)) if len(ratios_q) > 1 else float("nan"),
+            "ratio_quadrant_std": float(np.std(ratios_q, ddof=1)) if len(ratios_q) > 1 else None,
+            "n_quadrants": len(ratios_q),
             "bias_rel": bias_rel,
             "snr_meas": snr_meas,
             "snr_pred": snr_pred,
@@ -278,33 +294,171 @@ def check_accumulation(var_f1: np.ndarray, m3_var: np.ndarray, filled: np.ndarra
 
 
 def judge_bins(bins: list[dict]) -> tuple[bool, list[dict]]:
-    """Model check on bins with snr_pred < 100.
-
-    Strict band: ratio_with_f in [0.8, 1.25]. Warped A−B often sits *between*
-    the with-f and no-f predictions (Step 13 SNR curve), so a bin also passes when
-    ``ratio_with_f >= 0.8`` and ``ratio_nof <= 1.25`` (measured between the two).
-    """
+    """Mark bins with snr_pred < 100 as judged and record whether the ratio lies in
+    the band set before the run (0.8–1.25). Descriptive: the ratio is the result."""
     judged = []
-    ok_all = True
+    all_in = True
     for b in bins:
         if b["snr_pred"] >= SNR_JUDGE:
-            judged.append({**b, "judged": False, "pass": None, "pass_strict": None})
+            judged.append({**b, "judged": False, "within_preset_band": None})
             continue
-        strict = RATIO_LO <= b["ratio"] <= RATIO_HI
-        r_nof = b.get("ratio_nof", float("nan"))
-        if r_nof is None or (isinstance(r_nof, float) and np.isnan(r_nof)):
-            between = False
-        else:
-            # Measured sits between with-f and no-f predictions (Step 13 SNR curve).
-            between = (b["ratio"] >= RATIO_LO) and (r_nof <= RATIO_HI)
-        passed = bool(strict or between)
-        ok_all = ok_all and passed
-        judged.append({**b, "judged": True, "pass": passed, "pass_strict": strict})
-    return ok_all, judged
+        inside = bool(RATIO_LO <= b["ratio"] <= RATIO_HI)
+        all_in = all_in and inside
+        judged.append({**b, "judged": True, "within_preset_band": inside})
+    return all_in, judged
+
+
+def fit_excess(bins: list[dict]) -> dict:
+    """Per-bracket excess variance over the prediction, fitted as a + (c·Φ)².
+
+    ``a`` (DN/s)² is a constant term, ``c`` a fraction of Φ (multiplicative noise:
+    fixed-pattern gain differences or residual misregistration × texture).
+    """
+    phi = np.array([b["phi"] for b in bins], dtype=np.float64)
+    ex = np.array([(b["var_meas"] - b["var_pred"]) / 2.0 for b in bins], dtype=np.float64)
+    w = np.array([1.0 / max(b["ratio_se"] * b["var_pred"] / 2.0, 1e-12) for b in bins])
+    if phi.size < 2:
+        return {"a_dn2_per_s2": None, "c_frac": None, "n_bins": int(phi.size)}
+    A = np.vstack([np.ones_like(phi), phi**2]).T * w[:, None]
+    coef, *_ = np.linalg.lstsq(A, ex * w, rcond=None)
+    a, c2 = float(coef[0]), float(coef[1])
+    hi = phi >= 150.0
+    return {
+        "a_dn2_per_s2": a,
+        "c_frac": float(np.sqrt(c2)) if c2 > 0 else 0.0,
+        "n_bins": int(phi.size),
+        "excess_rel_median_above_150": float(np.median([b["excess_rel"] for b, h in zip(bins, hi) if h])) if hi.any() else None,
+        "excess_rel_by_bin": [[float(b["phi"]), float(b["excess_rel"])] for b in bins],
+        "model": "per-bracket excess variance = a + (c·Φ)², weighted least squares over all bins",
+    }
+
+
+def dark_stats(config, defect: np.ndarray, t_dark: float) -> dict:
+    """Two 30 s lens-cap darks: temporal noise, fixed pattern (DSNU), mean, zero-clip fraction."""
+    files = config.frames.get("dark", [])
+    if len(files) < 2:
+        return {}
+    from hdr.io import frame_paths  # noqa: PLC0415
+
+    paths = frame_paths(config, "dark")[:2]
+    d1 = load_mosaic(paths[0]).astype(np.float64)
+    d2 = load_mosaic(paths[1]).astype(np.float64)
+    ok = ~defect
+    diff = d1 - d2
+    mean = 0.5 * (d1 + d2)
+    temporal = float(np.var(diff[ok], ddof=1) / 2.0)
+    spatial = float(np.var(mean[ok], ddof=1))
+    dsnu2 = max(spatial - temporal / 2.0, 0.0)
+    return {
+        "files": [Path(p).name for p in paths],
+        "t_s": float(t_dark),  # the 30 s setting's estimated time (shutter_times.json)
+        "mean_dn": float(mean[ok].mean()),
+        "zero_fraction": float(np.mean(np.concatenate([d1[ok], d2[ok]]) <= 0.0)),
+        "temporal_var_dn2": temporal,
+        "dsnu_rms_dn": float(np.sqrt(dsnu2)),
+        "model_read_var_dn2": SR2,
+        "note": (
+            "Lens cap at the end of a long session (warm sensor). Values clip at 0, so the "
+            "temporal variance is a lower bound. The Project 1 model has σ_r² = 1.01 DN² "
+            "and no dark current."
+        ),
+    }
+
+
+def sr2_dark_fn(dark: dict):
+    """σ²(t) = σ_r² + (σ²_dark,30s − σ_r²)·t/t_dark: dark-current shot noise grows with t."""
+    if not dark:
+        return None
+    extra = max(dark["temporal_var_dn2"] - SR2, 0.0)
+    t_d = float(dark["t_s"])
+    return lambda t: SR2 + extra * float(t) / t_d
+
+
+def dr_shift_stops(dark: dict) -> dict:
+    """Shadow end of the predicted DR (SNR 1 in the longest frame) with the dark noise.
+
+    SNR 1 in one frame at x DN: x² = K·x + σ² → x = (K + sqrt(K² + 4σ²))/2. The shift
+    is log2(x(σ²_dark)/x(σ_r²)); applied to the eval's predicted M3 DR (SNR 1).
+    """
+    if not dark:
+        return {}
+    def x1(s2):
+        return (K + np.sqrt(K * K + 4.0 * s2)) / 2.0
+    s2 = max(dark["temporal_var_dn2"], SR2)
+    shift = float(np.log2(x1(s2) / x1(SR2)))
+    return {"x_snr1_model_dn": float(x1(SR2)), "x_snr1_dark_dn": float(x1(s2)), "stops_lost": shift}
+
+
+FRAME_PAIRS = (1.0, 4.0, 15.0, 30.0)
+
+
+def frame_pair(config, alignment, times_doc, levels, defect, hi_frac, g_b, change, tex, nominal: float,
+               *, warped: bool, sr2_fn=None) -> dict:
+    """A's and B's frame at one nominal time, /t, warped or not; sites below hi in both.
+
+    Unwarped: both frames raw (f = 1); A and B then differ by their raw shift difference,
+    recorded as ``raw_shift_diff_px`` (misregistration the unwarped pair carries).
+    """
+    skip = set(config.frames.get("blurred", []))
+    paths_a, rows_a = bracket_rows(config, "bracket_A", skip=skip)
+    paths_b, rows_b = bracket_rows(config, "bracket_B", skip=skip)
+    files_a = [r["file"] for r in rows_a]
+    files_b = [r["file"] for r in rows_b]
+    nom_a = np.array([float(r["nominal_t"]) for r in rows_a])
+    nom_b = np.array([float(r["nominal_t"]) for r in rows_b])
+    ia = int(np.argmin(np.abs(nom_a - nominal)))
+    ib = int(np.argmin(np.abs(nom_b - nominal)))
+    if abs(nom_a[ia] - nominal) > 0.01 * nominal or abs(nom_b[ib] - nominal) > 0.01 * nominal:
+        return {"nominal_s": nominal, "warped": warped, "bins": [], "note": "frame missing (blurred?)"}
+    times_a = np.asarray(times_doc["merge_times_s"]["bracket_A"], dtype=np.float64)
+    times_b = np.asarray(times_doc["merge_times_s"]["bracket_B"], dtype=np.float64)
+    sa = shifts_for(files_a, alignment)[ia]
+    sb = shifts_for(files_b, alignment)[ib]
+    xa = load_mosaic(paths_a[ia])
+    xb = load_mosaic(paths_b[ib])
+    fa = fb = 1.0
+    if warped:
+        if np.hypot(*sa) >= SKIP_PX:
+            xa = warp_mosaic(xa, sa[0], sa[1])
+        if np.hypot(*sb) >= SKIP_PX:
+            xb = warp_mosaic(xb, sb[0], sb[1])
+        fa, fb = warp_noise_factor(*sa), warp_noise_factor(*sb)
+    ta, tb = float(times_a[ia]), float(times_b[ib])
+    ma = xa.astype(np.float64) / ta
+    mb = xb.astype(np.float64) / tb
+    hi = make_hi_map(defect.shape, levels, hi_frac)
+    d = ma - mb / g_b
+    m = 0.5 * (ma + mb / g_b)
+    ok = (~defect) & (xa < hi) & (xb < hi) & (~change)
+    ok[:BORDER, :] = False
+    ok[-BORDER:, :] = False
+    ok[:, :BORDER] = False
+    ok[:, -BORDER:] = False
+    ok &= np.isfinite(tex) & (tex < TEXTURE) & local_flat_mask(m) & (m > 0)
+    xa_p = np.maximum(xa, 0).astype(np.float64)
+    xb_p = np.maximum(xb, 0).astype(np.float64)
+    var_pred = fa * (K * xa_p + SR2) / ta**2 + fb * (K * xb_p + SR2) / tb**2 / g_b**2
+    var_dark = None
+    if sr2_fn is not None:
+        var_dark = (fa * (K * xa_p + sr2_fn(ta)) / ta**2
+                    + fb * (K * xb_p + sr2_fn(tb)) / tb**2 / g_b**2)
+    d_hp = highpass_masked(d, ok)
+    rows = bin_stats(m, d_hp, d, var_pred, ok, var_pred_dark=var_dark)
+    _, rows = judge_bins(rows)
+    return {
+        "nominal_s": nominal,
+        "warped": warped,
+        "files": [files_a[ia], files_b[ib]],
+        "times_s": [ta, tb],
+        "f": [fa, fb],
+        "raw_shift_diff_px": float(np.hypot(sa[0] - sb[0], sa[1] - sb[1])),
+        "excess": fit_excess(rows) if rows else {},
+        "bins": rows,
+    }
 
 
 def plot_figure(payload: dict, path: Path) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.6))
+    fig, axes = plt.subplots(1, 3, figsize=(16.0, 4.6))
     ax = axes[0]
     styles = {"B1": ("C7", "o"), "M1": ("C0", "s"), "M3": ("C3", "D")}
     for name, (color, marker) in styles.items():
@@ -337,18 +491,47 @@ def plot_figure(payload: dict, path: Path) -> None:
             phi = np.array([b["phi"] for b in group])
             ratio = np.array([b["ratio"] for b in group])
             se = np.array([b["ratio_se"] for b in group])
-            qstd = np.array([b["ratio_quadrant_std"] if np.isfinite(b["ratio_quadrant_std"]) else 0.0 for b in group])
+            qstd = np.array([b["ratio_quadrant_std"] if b.get("ratio_quadrant_std") is not None else 0.0 for b in group])
             ax.errorbar(phi, ratio, yerr=se, fmt=marker, color=color, alpha=alpha, ms=5, capsize=2,
                         label=name if alpha == 1.0 else None)
             ax.plot(phi, ratio + qstd, "_", color=color, alpha=0.5, ms=8)
             ax.plot(phi, ratio - qstd, "_", color=color, alpha=0.5, ms=8)
-    ax.axhspan(RATIO_LO, RATIO_HI, color="C2", alpha=0.15, label="0.8–1.25 band")
+    m3_bins = payload["methods"]["M3"]["bins"]
+    rd = [(b["phi"], b["ratio_dark"]) for b in m3_bins if np.isfinite(b.get("ratio_dark", np.nan))]
+    if rd:
+        ax.plot(*zip(*rd), "D", mfc="none", color="C3", ms=6, label="M3 vs prediction with dark noise")
+    ax.axhspan(RATIO_LO, RATIO_HI, color="C2", alpha=0.15, label="band set before the run (0.8–1.25)")
     ax.axhline(1.0, color="k", lw=0.8)
     ax.set_xscale("log")
     ax.set_xlabel("radiance m (DN/s)")
     ax.set_ylabel("var_meas / var_pred")
-    ax.set_title("Model check (faded: snr_pred ≥ 100, not judged)", fontsize=9)
+    ax.set_title("Merges: measured / predicted variance (faded: snr_pred ≥ 100)", fontsize=9)
     ax.legend(fontsize=7)
+    ax.grid(True, which="both", alpha=0.3)
+
+    ax = axes[2]
+    colors = {1.0: "C7", 4.0: "C0", 15.0: "C1", 30.0: "C3"}
+    for pr in payload.get("frame_pairs", []):
+        if not pr.get("bins"):
+            continue
+        phi = [b["phi"] for b in pr["bins"]]
+        ratio = [b["ratio"] for b in pr["bins"]]
+        c = colors.get(pr["nominal_s"], "k")
+        lab = f"{pr['nominal_s']:g} s {'warped' if pr['warped'] else 'unwarped'}"
+        ax.plot(phi, ratio, "o-" if pr["warped"] else "o--", color=c,
+                mfc=c if pr["warped"] else "white", ms=4, lw=1, label=lab)
+        if pr["nominal_s"] == 30.0 and pr["warped"]:
+            rdk = [(b["phi"], b["ratio_dark"]) for b in pr["bins"] if np.isfinite(b.get("ratio_dark", np.nan))]
+            if rdk:
+                ax.plot(*zip(*rdk), "x", color=c, ms=6, label="30 s warped vs dark-noise prediction")
+    ax.axhspan(RATIO_LO, RATIO_HI, color="C2", alpha=0.15)
+    ax.axhline(1.0, color="k", lw=0.8)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("radiance m (DN/s)")
+    ax.set_ylabel("var_meas / var_pred")
+    ax.set_title("Single-frame A/B pairs: where does the excess come from?", fontsize=9)
+    ax.legend(fontsize=6, ncol=2)
     ax.grid(True, which="both", alpha=0.3)
     fig.suptitle("Step 13b: A−B measured noise", y=1.02)
     fig.tight_layout()
@@ -402,9 +585,20 @@ def main() -> int:
     phi_a = za["phi_tilde"].astype(np.float32)
     tex = texture_mosaic(phi_a)
 
+    print("0. 30 s darks...", flush=True)
+    t_30 = float(max(times_doc["merge_times_s"]["bracket_A"]))
+    dark = dark_stats(config, defect, t_30)
+    sr2_fn = sr2_dark_fn(dark)
+    dr_shift = dr_shift_stops(dark)
+    if dark:
+        print(f"   mean {dark['mean_dn']:.2f} DN, temporal var {dark['temporal_var_dn2']:.2f} DN² "
+              f"(model {SR2}), DSNU {dark['dsnu_rms_dn']:.2f} DN rms; SNR-1 floor shifts "
+              f"{dr_shift.get('stops_lost', float('nan')):.2f} stops", flush=True)
+
     print("1. Predicted variance (with f) for A and B...", flush=True)
     pred = {}
     pred_nof = {}
+    pred_dark = {}
     f_by_role = {}
     for role, phi in (("bracket_A", phi_a), ("bracket_B", zb["phi_tilde"].astype(np.float32))):
         files = [r["file"] for r in bracket_rows(config, role, skip=set(config.frames.get("blurred", [])))[1]]
@@ -416,6 +610,10 @@ def main() -> int:
         )
         pred[role] = var
         pred_nof[role] = var_1
+        if sr2_fn is not None:
+            pred_dark[role], _ = predicted_variance(
+                config, role, phi, times, shifts, levels, defect, lo, hi_frac, sr2_of_t=sr2_fn
+            )
         f_by_role[role] = [{"file": f, "f": ff, "shift": list(shifts[i])} for i, (f, ff) in enumerate(zip(files, f_list))]
         print(f"   {role} f: " + ", ".join(f"{x['f']:.3f}" for x in f_by_role[role]), flush=True)
 
@@ -469,7 +667,12 @@ def main() -> int:
             pred_nof["bracket_A"][method].astype(np.float64)
             + pred_nof["bracket_B"][method].astype(np.float64) / g_b**2
         )
-        bins = bin_stats(m, d_hp, d, var_pred, keep, var_pred_nof=var_nof)
+        var_dk = (
+            pred_dark["bracket_A"][method].astype(np.float64)
+            + pred_dark["bracket_B"][method].astype(np.float64) / g_b**2
+            if pred_dark else None
+        )
+        bins = bin_stats(m, d_hp, d, var_pred, keep, var_pred_nof=var_nof, var_pred_dark=var_dk)
         # Sensitivity: no texture / flat cut.
         keep_ntex = base_keep(
             defect, za[filled_key].astype(bool), zb[filled_key].astype(bool), change, defect.shape, tex, 1e9, None
@@ -478,7 +681,7 @@ def main() -> int:
         d_hp_n = highpass_masked(d, keep_ntex)
         bins_ntex = bin_stats(m, d_hp_n, d, var_pred, keep_ntex, var_pred_nof=var_nof)
 
-        passed, judged = judge_bins(bins)
+        within, judged = judge_bins(bins)
         # Drift floor: where raw SNR levels off (high end).
         raw_snr = []
         for b in bins:
@@ -489,16 +692,32 @@ def main() -> int:
             "texture": texture_note,
             "bins": judged,
             "bins_no_texture_cut": bins_ntex,
-            "pass": passed,
+            "within_preset_band": within,
+            "excess": fit_excess(judged),
             "raw_snr_by_bin": raw_snr,
         }
-        print(f"   {method}: {len(judged)} bins, keep={keep.sum():,}, pass={passed}")
+        ex = methods_out[method]["excess"]
+        print(f"   {method}: {len(judged)} bins, keep={keep.sum():,}, within preset band={within}; "
+              f"excess a={ex['a_dn2_per_s2']}, c={ex['c_frac']}")
 
     print("4. B1 single-frame curve...", flush=True)
     b1 = b1_pair(config, alignment, times_doc, levels, defect, lo, hi_frac, g_b, change, tex)
-    b1_pass, b1_bins = judge_bins(b1["bins"])
-    methods_out["B1"] = {"bins": b1_bins, "pass": b1_pass, "meta": {k: b1[k] for k in ("files", "times_s", "f")}}
-    print(f"   B1: {len(b1_bins)} bins, pass={b1_pass}")
+    b1_in, b1_bins = judge_bins(b1["bins"])
+    methods_out["B1"] = {"bins": b1_bins, "within_preset_band": b1_in, "meta": {k: b1[k] for k in ("files", "times_s", "f")}}
+    print(f"   B1: {len(b1_bins)} bins, within preset band={b1_in}")
+
+    print("5. Single-frame A/B pairs (warped and unwarped)...", flush=True)
+    frame_pairs = []
+    for nominal in FRAME_PAIRS:
+        for warped in (True, False):
+            pr = frame_pair(config, alignment, times_doc, levels, defect, hi_frac, g_b, change, tex,
+                            nominal, warped=warped, sr2_fn=sr2_fn)
+            frame_pairs.append(pr)
+            rs = [b["ratio"] for b in pr["bins"]]
+            print(f"   {nominal:g} s {'warped  ' if warped else 'unwarped'}: "
+                  f"ratio median {np.median(rs) if rs else float('nan'):.2f} "
+                  f"[{min(rs) if rs else float('nan'):.2f}, {max(rs) if rs else float('nan'):.2f}], "
+                  f"raw shift diff {pr.get('raw_shift_diff_px', float('nan')):.2f} px", flush=True)
 
     # Drift floor from M3 raw SNR at the bright end (last few bins).
     m3_raw = methods_out["M3"]["raw_snr_by_bin"]
@@ -512,14 +731,8 @@ def main() -> int:
     t_min = float(min(times_doc["merge_times_s"]["bracket_A"]))
     s_g = float(levels.get("Gr", 16199))
     clip_design = 0.85 * s_g / t_min
-    lower10 = next((b["phi"] for b in m3_bins if b["snr_meas"] >= 10), None)
-    lower1 = next((b["phi"] for b in m3_bins if b["snr_meas"] >= 1), None)
     darkest = float(min(phis)) if phis else float("nan")
     darkest_snr = float(m3_bins[0]["snr_meas"]) if m3_bins else float("nan")
-    if lower10 is not None:
-        measured_dr10 = float(np.log2(upper / lower10))
-    else:
-        measured_dr10 = None
     stops_covered = float(np.log2(upper / darkest)) if darkest > 0 else float("nan")
     stop_unc = 1.0 / 12.0 * np.log2(10)  # ±1/12 decade ≈ 0.277 stops
 
@@ -548,15 +761,21 @@ def main() -> int:
         "repeatability_stops_covered": stops_covered,
         "repeatability_stops_uncertainty": stop_unc,
         "clip_design_dn_per_s": clip_design,
-        "measured_dr_stops_snr10": measured_dr10,
         "darkest_snr": darkest_snr,
         "darkest_dn_per_s": darkest,
-        "lower_snr1_dn_per_s": lower1,
-        "lower_snr10_dn_per_s": lower10,
-        "pass": {
-            "m3_model": methods_out["M3"]["pass"],
-            "b1_model": b1_pass,
+        "dr_note": (
+            "Not a measured dynamic range: measured SNR is >= darkest_snr everywhere in the kept "
+            "sites, so SNR 1 (or 10) is not reached in this scene. The covered range is the "
+            "radiance span over which noise was measured."
+        ),
+        "darks_30s": dark,
+        "predicted_dr_snr1_shift": dr_shift,
+        "frame_pairs": frame_pairs,
+        "checks": {
             "accumulation": med_rel < 1e-3,
+            "b1_within_preset_band": b1_in,
+            "m3_within_preset_band": methods_out["M3"]["within_preset_band"],
+            "m1_within_preset_band": methods_out["M1"]["within_preset_band"],
         },
         "note": (
             "Precision (A vs B), not accuracy: bias common to A and B cancels. "
@@ -577,11 +796,10 @@ def main() -> int:
         f"M3 ratio median {ratio_summary['median']:.3f} "
         f"[{ratio_summary['min']:.3f}, {ratio_summary['max']:.3f}] over {ratio_summary['n_bins']} judged bins; "
         f"stops covered {stops_covered:.2f} ± {stop_unc:.2f}; "
-        f"drift floor SNR≈{drift_floor}; measured DR@SNR10={measured_dr10}"
+        f"drift floor SNR≈{drift_floor}"
     )
-    if not (payload["pass"]["m3_model"] and payload["pass"]["b1_model"] and payload["pass"]["accumulation"]):
-        print("WARNING: one or more pass/fail checks failed", flush=True)
-        return 1
+    ex = methods_out["M3"]["excess"]
+    print(f"M3 excess over prediction: constant a = {ex['a_dn2_per_s2']}, proportional c = {ex['c_frac']}")
     return 0
 
 

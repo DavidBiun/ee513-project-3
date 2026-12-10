@@ -24,7 +24,7 @@ Demo video: ---}
 
 \begin{abstract}
 \noindent
-I built a classical HDR pipeline for raw NEF brackets from a tethered Nikon D5200 on a tripod, weighted by the Project~1 noise model. The merge is a weighted average of radiance on the Bayer mosaic, demosaiced once with a hybrid Malvar--He--Cutler / bilinear path. On the night evaluation set, noise-optimal merge M3 reaches $e(p)=0.69\pm0.29$\,\% against $3.8\pm2.6$\,\% for one metered frame, and about 25 vs 14 stops of predicted dynamic range at SNR\,1. Durand local tone mapping ships (chosen on \texttt{bracket\_02\_night}). The optional 30\,s light-budget experiment was not shot.
+I built a classical HDR pipeline for raw NEF brackets from a tethered Nikon D5200 on a tripod, weighted by the Project~1 noise model. The merge is a weighted average of radiance on the Bayer mosaic, demosaiced once with a hybrid Malvar--He--Cutler / bilinear path. On the night evaluation set, noise-optimal merge M3 reaches $e(p)=0.69\pm0.29$\,\% against $3.8\pm2.6$\,\% for one metered frame, and about 25 vs 14 stops of predicted dynamic range at SNR\,1 (24 with the measured long-exposure dark noise). Durand local tone mapping ships (chosen on \texttt{bracket\_02\_night}).
 \end{abstract}
 
 \section{Pipeline and calibration}
@@ -54,7 +54,7 @@ Set & Light & Filter & Role \\
 \texttt{bracket\_03\_night\_eval} & lamps, blackout & none & evaluation (A/B, refs, moving, darks) \\
 \texttt{bracket\_02\_night} & lamps & none & demo (ship decision) \\
 \texttt{bracket\_01\_cloudy\_day} & rainy day & none & captured; pipeline omit for time \\
-budget / evening / ND8 & --- & --- & not shot \\
+evening / ND8 & --- & --- & not shot \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -65,7 +65,7 @@ On bracket~A (power-of-two times), median $|b|=1.2\pm1.1$\,DN (27 of 32 intercep
 
 \section{Shutter times}
 
-Frames $\ge0.1$\,s from adjacent-pair ratios, anchored at 1\,s; shorter stops from even linearity patches. On A, 15 and 30\,s run about $+8.5$\,\% long; B agrees within 0.65\,\% on the non-dip frames. Stack jitter 0.16--0.35\,\%.
+Frames $\ge0.1$\,s from adjacent-pair ratios, anchored at 1\,s; shorter stops from even linearity patches. On A, 15 and 30\,s run $+8.4$ and $+8.7$\,\% long; bracket~B and the 30\,s reference stack give the same times within 0.4--0.5\,\%, and B agrees with A within 0.65\,\% on the non-dip frames. Stack jitter 0.16--0.35\,\%.
 
 \section{Alignment}
 
@@ -84,7 +84,7 @@ Temporal PTC on the 1/4 and 4\,s stacks: free-$K$ fit $0.433\pm0.026$; \textbf{k
 
 \section{Ablation}
 
-Noise-corrected relative RMS error $e(p)$, mean $\pm$ sample std over 14 plane-patches on bracket~B. Frozen operating point: \texttt{lo}$=10$\,DN, \texttt{hi}$=0.85\,S$. The unpaired spread is mostly shared patch-to-patch variation; the right column is the paired difference vs M3 (pp, 95\,\% CI). M3 vs M1 is a tie (CI contains 0), as the sitewise predicted SNR ratio already said.
+Noise-corrected relative RMS error $e(p)$, mean $\pm$ sample std over 14 plane-patches on bracket~B. The reference is the mean of a tripod stack (20 $\times$ 1/60\,s, 19 $\times$ 1/4\,s, 16 $\times$ 4\,s and 17 $\times$ 30\,s after dropping dimmed frames), each patch taken from the stack that records it between 10 and 70\,\% of saturation; its residual noise (median relative standard error per site) is 1.18, 1.06, 0.35 and 0.32\,\% respectively, and $e(p)$ subtracts it. The baselines are classical and tuned on the same data: B1 (one metered frame), B2 (the best single frame per patch), and the equal-weight (B3) and hat-weighted (M1, the textbook merge) averages, whose \texttt{lo}/\texttt{hi} were tuned on bracket~A on the same grid as M3 and frozen. Frozen operating point: \texttt{lo}$=10$\,DN, \texttt{hi}$=0.85\,S$. The unpaired spread is mostly shared patch-to-patch variation; the right column is the paired difference vs M3 (pp, 95\,\% CI). M3 vs M1 is a tie (CI contains 0), as the sitewise predicted SNR ratio already said.
 
 \begin{center}
 \begin{tabular}{llcc}
@@ -112,9 +112,9 @@ M3e & M3 with EXIF times & $2.99\pm0.67$\,\% & $+2.29$ $[+1.91,+2.68]$ \\
 
 \section{SNR and dynamic range}
 
-Predicted DR (SNR\,1): single 13.7 stops, M3 25.0 stops; at SNR\,10, M3 20.2 stops. Project~1 single-frame floor 14.0 stops. Figure: \texttt{validation/eval\_snr.png}.
+Predicted DR (SNR\,1): single 13.7 stops, M3 25.0 stops; at SNR\,10, M3 20.2 stops. Project~1 single-frame floor 14.0 stops. The two 30\,s lens-cap darks (end of session, warm sensor) show more noise than the model's read noise: frame-to-frame variance 4.0\,DN$^2$ against 1.01 (a lower bound, since 47\,\% of values clip at 0), fixed pattern 3.3\,DN rms, mean 2.2\,DN. With that noise in the 30\,s frame, the SNR-1 floor rises from 1.25 to 2.23\,DN and the merge's predicted DR drops by 0.84 stops, to about 24.1. Figure: \texttt{validation/eval\_snr.png}.
 
-\textbf{A$-$B repeatability (precision, no reference).} Differencing independent merges of brackets A and B, binned by their average radiance on flat sites, measures merge noise from 11 to 904\,DN/s (6.3 stops). Bias common to A and B cancels, so this is not accuracy. After a high-pass that removes light-pattern drift, the measured variance sits between the with-warp-factor and no-warp predictions (ratio to with-$f$: 1.23--1.81; to no-$f$: 0.83--1.22) wherever predicted SNR $<100$; B1 matches within 0.8--1.25. Raw $d$ levels off near SNR $\approx138$ (drift floor). The darkest kept content still has measured SNR $\approx38$, so SNR\,1 is not reached on this scene; the model, checked over those 6.3 stops, predicts the 25.0-stop DR above.
+\textbf{A$-$B repeatability (precision, no reference).} Differencing independent merges of brackets A and B, binned by their average radiance on flat sites and high-passed to remove light drift, measures noise from 11 to 904\,DN/s (6.3 stops; SNR $\ge38$ everywhere, so no dynamic range is measured). Bias common to A and B cancels, so this is precision, not accuracy. The single 1\,s frames match the model, warp factor included (measured/predicted variance 0.92--1.16). The merges do not: M3 shows 1.2--1.8$\times$ the predicted variance where predicted SNR $<100$ and up to 4.7$\times$ above, fitted as an extra $0.22$\,DN/s plus \textbf{0.58\,\% of $\Phi$} per bracket, which caps measured SNR near 140--155 (M1 the same). To locate it, single frames of A and B at the same exposure were differenced, warped and unwarped: the extra term is 0.6--0.7\,\% of $\Phi$ at 4 and 15\,s and about 2\,\% at 30\,s, the same with and without warping, and unchanged by adding the measured dark noise. So it is not the warp or the noise model: consecutive captures of the scene differ at pixel scale by about 0.6\,\% (2\,\% at 30\,s), and the merge inherits it. The 1\,s frames cannot see it (their SNR is below 60). It is also the floor under $e(p)$: Step~13's M3 scatter was 0.60\,\% against 0.44\,\% predicted.
 
 \begin{figure}[ht]
 \centering
@@ -151,10 +151,6 @@ Global: extended Reinhard. Local: Durand--Dorsey (bilateral at 1/4 resolution, r
 \caption{Global, local, and crop comparison on the night demo set (ship decision).}
 \label{fig:tonemap}
 \end{figure}
-
-\section{Time budget}
-
-\textbf{Not shot.} Ambition~4 (one 30\,s frame vs burst vs bracket for a fixed light budget) remains a written prediction only. Deliverables rest on ambitions 1--3.
 
 \section{Demo set}
 

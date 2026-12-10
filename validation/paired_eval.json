@@ -1,6 +1,6 @@
 {
   "set": "bracket_03_night_eval",
-  "note": "\u03b4 = e_X \u2212 e_Y in percentage points on the same patches; negative favours X. SE = sd(\u03b4)/sqrt(n); 95% CI uses Student-t.",
+  "note": "\u03b4 = e_X \u2212 e_Y in percentage points on the same patches; negative favours X. SE = sd(\u03b4)/sqrt(n); 95% CI uses Student-t. bias_scatter compares |bias| and scatter (negative favours M3); signed_bias_shift is only the direction of M3's shift. Wilcoxon drops zero differences (M3\u2212M3j is exactly 0 on patches with no clipped block).",
   "bracket_B": {
     "pairs": {
       "M3_minus_M1": {
@@ -130,7 +130,32 @@
       }
     },
     "bias_scatter": {
-      "bias": {
+      "abs_bias": {
+        "mean": -0.007053968614397935,
+        "se": 0.01406348196993208,
+        "ci_low": -0.03743108966945123,
+        "ci_high": 0.02332315244065536,
+        "n": 14,
+        "n_negative": 6,
+        "wilcoxon_p": 0.6697998046875,
+        "deltas_pp": [
+          -0.04971850247050824,
+          -0.03505717202032521,
+          0.035694090393967315,
+          -0.037571628602872664,
+          0.017312697706639568,
+          -0.03526634481152424,
+          -0.1346807682500062,
+          -0.057602158338132536,
+          0.0275398867982779,
+          0.02405027618614941,
+          0.0424640231417972,
+          0.023351391042003566,
+          0.05381728393155649,
+          0.026911364691406536
+        ]
+      },
+      "signed_bias_shift": {
         "mean": -0.029694209119160826,
         "se": 0.011566437668937187,
         "ci_low": -0.05467771448406515,
@@ -319,7 +344,32 @@
       }
     },
     "bias_scatter": {
-      "bias": {
+      "abs_bias": {
+        "mean": 0.00534758769459774,
+        "se": 0.009228972153011427,
+        "ci_low": -0.014586992155906942,
+        "ci_high": 0.025282167545102423,
+        "n": 14,
+        "n_negative": 5,
+        "wilcoxon_p": 0.3575439453125,
+        "deltas_pp": [
+          0.013753066623112264,
+          0.005178211131173782,
+          -0.07192990217170792,
+          -0.01101106694791909,
+          0.028664938784206395,
+          -0.016142030779620065,
+          0.0687031485464562,
+          -0.01663097933264357,
+          0.027536323198051882,
+          0.02032615006501981,
+          0.031009551582261707,
+          0.016799917649645835,
+          -0.0395738877336127,
+          0.01818278710994381
+        ]
+      },
+      "signed_bias_shift": {
         "mean": -0.025155714499291992,
         "se": 0.006220609500160359,
         "ci_low": -0.038592231019638365,
