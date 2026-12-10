@@ -38,3 +38,7 @@ Thumbs.db
 .idea/
 validation/align_cache/
 validation/noise_cache/
+validation/eval_cache/
+# Large regenerable merge outputs (GitHub refuses files over 100 MB).
+validation/*.npz
+!validation/defect_mask.npz

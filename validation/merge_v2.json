@@ -1,0 +1,98 @@
+{
+  "set": "bracket_03_night_eval",
+  "lo_dn": 10.0,
+  "hi_fraction": 0.85,
+  "evening": "not shot (template only)",
+  "false_color_index": "max(0, B - max(R,G)) + max(0, min(R,B) - G) on demosaiced camera RGB (defects filled); counts are pixels where it exceeds 5 % / 20 % of the mean of R, G, B",
+  "reference_1_4s_time_s": 0.24642970848815057,
+  "static_highlight": {
+    "box": [
+      3302,
+      4780,
+      3462,
+      4940
+    ],
+    "peak_quarter_yx": [
+      1691,
+      2430
+    ],
+    "n_pixels": 25600,
+    "ref": {
+      "mean_abs_dn_per_s": 0.0,
+      "n_rel_gt_5pct": 0,
+      "n_rel_gt_20pct": 0
+    },
+    "M1": {
+      "mean_abs_dn_per_s": 0.0,
+      "n_rel_gt_5pct": 0,
+      "n_rel_gt_20pct": 0
+    },
+    "M2": {
+      "mean_abs_dn_per_s": 0.0,
+      "n_rel_gt_5pct": 0,
+      "n_rel_gt_20pct": 0
+    },
+    "chroma_err_M1": 0.012944430152358542,
+    "chroma_err_M2": 0.013118373576130896,
+    "pct_sites_M1_ne_M2": 10.07421875,
+    "mean_radiance_ref_dn_per_s": 196.42872619628906,
+    "peak_chroma_disagree_quarter_px": 0.11014714545619449,
+    "note": "Static, aligned scene: per-channel estimates are each unbiased, so M1 has no false color for joint clipping to remove; M2 only discards data here."
+  },
+  "moving": {
+    "box": [
+      3536,
+      2744,
+      3856,
+      3064
+    ],
+    "n_frames": 6,
+    "times_s": [
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0
+    ],
+    "n_pixels": 102400,
+    "M1": {
+      "mean_abs_dn_per_s": 0.7415961110871285,
+      "n_rel_gt_5pct": 58,
+      "n_rel_gt_20pct": 55
+    },
+    "M2": {
+      "mean_abs_dn_per_s": 0.0008643724187277257,
+      "n_rel_gt_5pct": 2,
+      "n_rel_gt_20pct": 2
+    },
+    "n_sites_M1_ne_M2": 335,
+    "n_filled_M1": 12238,
+    "n_filled_M2": 13253
+  },
+  "bracket_A": {
+    "n_filled_M1": 31,
+    "n_filled_M2": 196,
+    "m2_cost": {
+      "removed_weight_pct_by_frame": {
+        "1/60s": 3.764026342503296,
+        "1/30s": 1.1235513561274253,
+        "1/15s": 0.5495496178555809,
+        "1/8s": 0.3260328511954886,
+        "1/2s": 0.09736429064439635,
+        "1s": 0.06136391974710174,
+        "2s": 0.045372680600926016,
+        "4s": 0.18123094179788982,
+        "8s": 1.1056647492895337,
+        "15s": 6.2526555842882585,
+        "30s": 30.936411641468617
+      },
+      "pct_sites_changed": 21.014979773102677,
+      "pct_sites_snr_loss_gt_10": 17.57443316881464,
+      "pct_sites_snr_loss_gt_25": 13.539880122251565,
+      "median_snr_loss_pct_where_lost": 29.46084213256836,
+      "n_extra_filled_M2": 165,
+      "note": "Predicted from the Project 1 noise model on the measured frames; positive loss = M2 noisier."
+    }
+  }
+}

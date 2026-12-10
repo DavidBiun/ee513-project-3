@@ -2,7 +2,7 @@
 
 David R. Biun, EE 513. Revised from the Nov 24 proposal. Updated Dec 9 (evening) with the captures as shot and the Step 6 calibration results.
 
-**Status (Dec 9):** captures done for the day set, a night demo set and the night evaluation session; Steps 0, 6–9 done. Noise model (`validation/noise_model.json`): primary ref_4s PTC gives K=0.4399±0.0067 (agrees with Project 1 0.4423±0.030); **keep Project 1 K and σ_r²**. q=9.5e-6 ≡ 0.31% relative jitter, matching Step 8. Still to shoot: the time-budget experiment (needs dark), evening (optional), ND8 day (optional). Next: Step 10–12 merges.
+**Status (Dec 9):** captures done for the day set, a night demo set and the night evaluation session; Steps 0, 6–13 done. Step 13: M3 frozen at lo=10 DN, hi=0.85·S; bracket B e(p) M3 0.69 %, M1 0.70 %, B1 3.8 %, M3e 3.0 % (light-level gain divided out); unwarped, the noise model predicts the merge noise within 2–7 %; predicted DR B1 13.7 / M3 25.0 stops. Evening not shot. Still to shoot: time-budget (needs dark), evening (optional), ND8 day (optional). Next: Step 14 demosaic and color.
 
 ---
 
@@ -14,7 +14,7 @@ A classical HDR pipeline for raw NEF brackets from a tethered Nikon D5200 on a t
 
 ```
 NEF bracket ──► load + calibrate ──► align ──► estimate actual shutter times
-            ──► merge to radiance mosaic (noise-model weights, joint clipping)
+            ──► merge to radiance mosaic (noise-model weights; joint clipping as a switch for motion)
             ──► demosaic + color ──► linear radiance map (.hdr / .npy)
             ──► tone map (global and local) ──► display PNG
 ```
@@ -23,12 +23,12 @@ It is evaluated against many-frame tripod-average references, compared with sing
 
 ## 1.2 The one-sentence story (use it in the report)
 
-> The noise model measured on this camera in Project 1 predicts the noise of every bracket frame. Using it to weight the merge gives a measurably cleaner radiance map than the textbook hat-weighted merge, joint clipping across color channels removes the false color the guidelines warn about, and the same model answers a practical low-light question: with 30 seconds of light, should you take one long frame, a burst, or a bracket?
+> The noise model measured on this camera in Project 1 predicts the noise of every bracket frame. Using it to weight the merge gives a cleaner radiance map than the textbook hat-weighted merge; joint clipping across color channels removes the false color the guidelines warn about when something moves, at a measurable noise cost when nothing does; and the same model answers a practical low-light question: with 30 seconds of light, should you take one long frame, a burst, or a bracket?
 
 Ambition items carried by this story:
 
 1. **Noise model reused and validated.** The Project 1 gain and read noise are checked against the temporal statistics of the new reference stacks, then used to predict the merged map's noise.
-2. **Joint cross-channel weights.** If any channel of a 2×2 Bayer block clips in a frame, the whole block is dropped from that frame, so all channels average the same frames.
+2. **Joint cross-channel weights.** If any channel of a 2×2 Bayer block clips in a frame, the whole block is dropped from that frame, so all channels average the same frames. This removes false color under motion (M2, M3j) but throws away the other channels' best samples where one channel nears clipping, so on a static scene it costs noise (Step 12: 14 % of bracket A's sites lose more than 10 % SNR at the frozen operating point). The shipped noise-optimal merge (M3) therefore cuts per site; M3j is the motion-safe switch, and the report shows the trade-off.
 3. **Noise-optimal (inverse-variance) weights vs. hat weights.** Shown with an ablation table and an SNR-vs-radiance curve.
 4. **Off-label: "How should you spend 30 seconds of light?"** In a dim scene, a single 30 s frame, a 15 × 2 s burst and a 15+8+4+2+1 s bracket (all 30 s in total) are compared. The noise model predicts which wins at each brightness, and the measurement checks it. A **photon-count map** (photoelectrons per second per pixel) is folded in.
 
@@ -113,8 +113,9 @@ Report it as mean ± std over patches. Because M − R cancels scene texture, pa
 | B3 | Equal-weight merge (clipped and floor values excluded) | Baseline: naive merge |
 | M1 | Hat weights, per-channel clipping | Textbook merge |
 | M2 | Hat weights, joint clipping | Ambition 2 |
-| M3 | Noise-optimal weights, joint clipping | Ambition 3 (shipped) |
-| M3e | M3 with EXIF times instead of estimated | Shows what shutter-time estimation buys |
+| M3 | Noise-optimal weights, cuts on the prediction `t·Φ̃`, per site | Ambition 3 (shipped for static scenes) |
+| M3j | M3 with joint 2×2-block cuts (no dilation) | Ambitions 2 + 3: false-color-safe under motion, noisier on a static scene (Step 12) |
+| M3e | M3 with EXIF times instead of estimated | Shows what shutter-time estimation buys (+6.6 % on bracket A) |
 
 **Operating point:** low-signal threshold `lo` (DN) and clip threshold `hi` (fraction of empirical saturation). Tune them on bracket A to minimize mean e(p) for each method, then freeze them for bracket B and for all other sets.
 
@@ -509,7 +510,7 @@ The ratio is the same in every image block and in R, G and B (spread < 0.5%), so
 - Low-end bins fall below the model (black-floor clipping); excluded by the 5σ cut and called out on the figure.
 - `test_noise_model` (7) passes, including mean-binned K unbiased within 1 % (median-binned 1–6 % low) and the fixed-q fit recovering K under 1 % gain jitter.
 
-## Step 10: Merge v1, the baselines and hat weights (M1, B1–B3)
+## Step 10: Merge v1, the baselines and hat weights (M1, B1–B3) — done
 
 All merges in `hdr/merge.py` work on the aligned, defect-masked mosaic stack `x_i` (shape N×H×W) with estimated times `t_i`. Each frame's radiance estimate is `x_i / t_i`. The merge is
 
@@ -522,53 +523,105 @@ M = Σ_i w_i · (x_i / t_i) / Σ_i w_i
 - **B3 equal weights:** `w_i = 1` where `lo ≤ x_i ≤ hi`, else 0.
 - **M1 hat:** `w_i = h(x_i)`, a triangle that is 0 at `lo` and `hi` and 1 at their midpoint. Clipping is tested **per site** (per channel).
 
-Mark any site with zero total weight. Usually that's a clipped specular in the shortest frame: fill it with the shortest frame's clipped value scaled by 1/t, flag it in a mask, and exclude it from all metrics.
+Mark any site with zero total weight and exclude it from all metrics. Usually it's a specular above `hi` even in the shortest frame: fill it from the shortest frame (x/t; a lower bound if that frame is clipped too). A dark site below `lo` even in the longest frame is filled from the longest frame instead. Mark sites at saturation as `clipped` too, including B1's, so Step 13 can report B1 with and without them.
 
-## Step 11: Merge v2, joint cross-channel clipping (ambition 2)
+**Done (`hdr/merge.py`, `scripts/run_merge_v1.py`, `tests/test_merge_v1.py`):**
+- `WeightedMerge` adds one frame at a time (two float32 accumulators plus the shortest and longest frames), so memory does not grow with N: the bracket A run peaks at 2.0 GB instead of about 10 GB. `merge_weighted` / `merge_equal` / `merge_hat` / `merge_single` accept a stack or any iterable of frames; `io.bracket_rows` runs the EXIF checks without loading pixels and `io.iter_mosaics` streams them. `MergeResult` carries `radiance`, `weight_sum`, `filled` and `clipped` (≥ 0.999·S). M2 is Step 11; M3 is Step 12.
+- Bracket A: blurred 1/4 s dropped, session shifts applied per frame, times from `merge_times_s.bracket_A`. Middle = 1 s. Provisional operating point `lo=20` DN, `hi_fraction=0.7` → `validation/operating_point.json` (freeze in Step 13).
+- Coverage 99.932 %: exactly the 16,569 defect sites. **41** sites have zero weight, all at the lamp bulb: **26** are clipped even at 1/60 s (lower bounds), 15 are only above `hi`. No dark fills. B1 has **944** clipped sites (1,400 above `hi`), now marked.
+- Check of the times inside the merge: on smooth sites each frame's x/t agrees with M1 within 0.5 % from 1/2 s to 30 s (1.2 % for 1/15 and 1/8 s on a few thousand sites). M1/B1 = 1.0025 where the 1 s frame is 500–8000 DN; B3/M1 = 1.0026. Median radiance 180 DN/s.
+- Predicted SNR at 40 DN/s (Project 1 noise model, hat weights on expected values): B1 9.2, M1 75.7. Measured in Step 13; the preview is too small to show noise.
+- B2 is implemented per patch (`oracle_patch`; a frame is scored only if half the patch is in range). Here it is scored against M1, which is circular (it picks the 8–30 s frames by construction): a smoke check only. Step 13 scores it against the reference stacks.
+- Preview `merge_v1.png` shows 2×2-block means, downsampled (rendering the full mosaic drew the Bayer pattern and cost about 0.8 GB per panel). `validation/*.npz` is git-ignored except the defect mask: `merge_v1.npz` is 265 MB, over GitHub's 100 MB limit.
+- `test_merge_v1` (12) passes: the first 7 plus dark fill from the longest frame, clipped flags (merge and B1), defect sites at zero weight, streamed = stacked, and M1 less noisy than B1 on Poisson–Gaussian frames.
+- **Rerun at the frozen operating point** (`lo` = 10 DN, `hi` = 0.85·S, after Step 13; the numbers above are at the provisional `lo` = 20, `hi` = 0.7): 31 zero-weight bulb sites (25 clipped even at 1/60 s, 6 only above `hi`), no dark fills; B1 944 clipped (1,281 above `hi`); median 179.7 DN/s; predicted SNR at 40 DN/s B1 9.2, M1 76.1.
 
-1. For each frame, compute a per-2×2-block clip flag: the block is clipped if **any** of its four sites is at or above `hi` (or `S_emp`). Dilate it by one block, because the demosaic draws from neighbors.
+## Step 11: Merge v2, joint cross-channel clipping (ambition 2) — done
+
+1. For each frame, compute a per-2×2-block clip flag: the block is clipped if **any** of its four non-defect sites is at or above `hi` (or `S_emp`); a hot pixel is not a highlight. Dilate it by one block, because the demosaic draws from neighbors.
 2. Set `w_i = 0` for all four sites of flagged blocks. The low threshold can stay per site.
 3. **Demonstrate it** with per-channel (M1) vs. joint (M2) crops:
    - **Moving-object bracket:** M1 shows false color on the moving part (the guidelines' warning); M2 shows a neutral ghost. The ghost remains, which is honest: ghost removal is out of scope.
    - **Evening set:** light drift during the bracket produces color fringes on colored highlights under M1, and much smaller ones under M2.
    - **Static evaluation scene:** quantify hue error vs. the reference on a saturated colored highlight (for example a colored lampshade or an orange or red object near clipping), M1 vs. M2.
 
-## Step 12: Merge v3, noise-optimal weights (ambition 3)
+**Done (`joint_clip_mask`, `hat_weight_joint`, `merge_hat_joint`; `calib.fill_defects`; `scripts/run_merge_v2.py`; `tests/test_joint_false_color.py`):**
+- Block OR of per-channel `x ≥ hi` over non-defect sites, dilated 3×3 on the block grid, expanded to all four Bayer sites. Low cut stays per site inside the hat.
+- Figures and metrics: defect sites (zero weight, left at 0 by the merge) are filled with the median of their same-channel neighbours before demosaic, and crops are demosaiced with a 16 px margin. Without this every crop had scattered colored dots. Step 14 needs the same fill.
+- False color is counted per pixel: the index max(0, B − max(R,G)) + max(0, min(R,B) − G) on demosaiced camera RGB, relative to the mean of R, G, B; pixels above 20 % count. (A crop mean is dominated by a few pixels: the first version reported "228×" from means of 1.01 and 0.004.)
+- **Moving bracket** (6 × 2 s, dim frame dropped; 320 × 320 crop): **90 → 3** false-color pixels (M1 → M2); M1 and M2 differ on only 469 sites. The ghost remains, neutral: the object mixed with the darker background, not a filled hole (3 filled sites). `validation/merge_v2_moving.png`.
+- **Static highlight** (bracket A vs the 1/4 s stack at its Step 8 time, 0.2464 s): **no false color** in M1, M2 or the reference (0 pixels); chroma error vs the reference 0.0130 (M1) vs 0.0132 (M2). Expected: with aligned frames and correct times each channel's estimate is unbiased, so joint clipping has nothing to remove; it only changes 12 % of the crop's sites. `merge_v2_highlight.png`.
+- **Cost of M2 on bracket A** (Project 1 noise model on the measured frames): it removes 35 % of the 30 s frame's hat weight and 13 % of the 15 s frame's; 21 % of sites lose more than 10 % predicted SNR (16 % lose more than 25 %; median loss there 30 %). Most of it comes from the one-block dilation around near-clip blocks in the long frames. **Step 12 decision:** keep the dilation (needed for demosaic consistency); soft predicted cuts already recover most of the cost.
+- **Evening:** not shot (template only). Day window is unclipped at 1/60 s, so it is a weak joint-clip demo.
+- Bracket A fills: M1 41 sites, M2 245 (the bulb's neighbours). `test_joint_false_color` (5) passes: the original 3, plus a hot pixel not triggering the mask and the defect fill.
+- **Rerun at the frozen operating point** (`lo` = 10, `hi` = 0.85): moving-crop false-color pixels **55 → 2** (M1 → M2), M1 ≠ M2 on 335 sites; static highlight still 0 / 0 / 0 px, chroma error 0.0129 / 0.0131; M2's cost falls with the higher `hi`: 31 % of the 30 s and 6 % of the 15 s hat weight removed, **18 %** of sites lose more than 10 % predicted SNR (median loss there 30 %); fills M1 31, M2 196.
+
+## Step 12: Merge v3, noise-optimal weights (ambition 3) — done
 
 Inverse-variance weighting using the Step 9 model. The variance of `x_i/t_i` is `(K·t_i·Φ + σ_r²)/t_i²`, so
 
 ```
-w_i = t_i² / (K · t_i · Φ̃ + σ_r²)          (0 where joint-clipped, defective, or predicted < lo)
+w_i = t_i² / (K · t_i · Φ̃ + σ_r²)          (0 where predicted < lo or ≥ hi, saturated, or defective)
 Var[M] ≈ 1 / Σ_i w_i                           (predicted noise map, in (DN/s)²)
 ```
 
-1. **Φ̃ is the first-pass M2 result, smoothed** with a 3×3 box on each color plane (quarter resolution). The weights must not depend on the pixel's own noisy value, or the bright-noise draws get down-weighted and the result is biased low.
-2. Thresholds use the **predicted** value `t_i·Φ̃` (selection-bias fix, 1.7). Sites that actually saturated are still hard-rejected.
+1. **Φ̃ is the first-pass M2 result, smoothed** with a 3×3 box on each color plane (quarter resolution), leaving defect sites (zeros in M2) out of the average. The weights must not depend on the pixel's own noisy value, or the bright-noise draws get down-weighted and the result is biased low.
+2. Thresholds use the **predicted** value `t_i·Φ̃` (selection-bias fix, 1.7), **per site**. Sites that actually saturated are still rejected. Joint 2×2-block cuts are a switch (M3j), not the default: they cost noise on a static scene (below).
 3. Save `Var[M]` with the radiance map. It gives the predicted SNR curve in Step 13 and lets the day and evening sets have predicted noise maps even without a reference.
 
 The intuition, worth one sentence in the report: hat weights treat a short frame and a long frame equally when their raw values are equal, but the long frame collected more photons per unit radiance, so the optimal weights trust it more. That's the source of the gain.
 
-Sketch:
+**Done (`smooth_phi`, `optimal_weights(joint="none"|"block"|"dilated")`, `merge_optimal` / `merge_optimal_exif`; `MergeResult.variance`; `scripts/run_merge_v3.py`; `tests/test_optimal_beats_hat.py`, `test_selection_bias.py`):**
+- Two streamed passes on bracket A: M1 + M2 → Φ̃ (3×3 per plane, defects left out) → M3 (per-site cuts), M3j (joint blocks, no dilation), M3e (M3 with EXIF times). Peak 2.9 GB, about 1.5 min.
+- **Joint-clipping decision: per site by default.** Predicted SNR compared site by site (Project 1 model on the measured frames; a uniform-radiance table cannot see joint cuts):
 
-```python
-def merge_optimal(x, t, phi0, K, sr2, lo, hi_mask, defect):
-    # x: (N,H,W) DN; t: (N,); phi0: smoothed first-pass radiance (H,W)
-    pred = t[:, None, None] * phi0[None]
-    w = t[:, None, None]**2 / (K * pred + sr2)
-    w[(pred < lo) | hi_mask | defect[None]] = 0.0
-    sw = w.sum(0)
-    M = (w * x / t[:, None, None]).sum(0) / np.maximum(sw, 1e-30)
-    return M, 1.0 / np.maximum(sw, 1e-30)   # radiance, predicted variance
-```
+  | | M1 | M2 | M3 | M3j | M3 with M2's dilation (first version) |
+  |---|---|---|---|---|---|
+  | median predicted SNR | 156 | 131 | **160** | 136 | 133 |
+  | sites > 10 % worse than M1 | — | — | **0.1 %** | 16.6 % | 19.7 % |
+  | moving-crop false-color px | 90 | 3 | 10 | **0** | 0 |
 
-## Step 13: Evaluation, tuning and the headline numbers
+  Joint cuts drop red's and blue's long-frame samples wherever green nears `hi` under the lamps; most of the cost is the joint cut itself, not the dilation. They pay off only under motion. M3 is better than M1 by > 5 % on 28 % of sites. The report shows both: M3 as the noise-optimal merge, M3j as the false-color-safe one.
+- Bracket A: median radiance M1/M2/M3/M3j ≈ 179.4–179.7 DN/s; M3e (EXIF times) reads **6.6 % high** (15 and 30 s run 8.4–8.7 % long and carry the weight). M3 fills 30 sites (M1 41, M2 245, M3j 64). Median predicted σ̃ = 1.11 DN/s. `Var[M] = 1/Σw` is shot and read noise only; at SNR 130–160 (0.6–0.8 %) the ~0.5 % time errors are the same size, so Step 13's measured errors will sit above it in the bright half.
+- **Selection bias is small at these thresholds:** a pixel whose long frame sits at 0.99·`hi` is biased −0.05 % by a hard own-value cut (B3) and −0.02 % by hat weights; M3 removes it. Worth one line in the report, not a headline.
+- `test_optimal_beats_hat` (5) and `test_selection_bias` (2) pass: synthetic M3 RMS beats M1; smoothing ignores defect zeros; per-site cuts keep the other channels where joint blocks drop them; M3 removes B3's selection bias near `hi`; a noisy draw above `hi` still gets weight when `t·Φ̃` is in range. (`test_selection_bias`'s first test checks the statistics only, not library code.)
+- Outputs: `validation/merge_v3.json`, `merge_v3.npz` (git-ignored, ~600 MB), `merge_v3.png` (M3 preview and the site-by-site SNR-ratio histogram).
+- **Rerun at the frozen operating point** (`lo` = 10, `hi` = 0.85): median predicted SNR M1 162, M2 138, **M3 163**, M3j 142; M3 > 10 % worse than M1 on 0.1 % of sites, > 5 % better on 25 %; **M3j > 10 % worse on 14 %** (16.6 % at `hi` = 0.7). Moving crop: M1 55, M2 2, M3 10, M3j 0 false-color px. Fills M1 31, M2 196, M3 29, M3j 64, M3e 30; M3e reads 6.6 % high; median σ̃ 1.11 DN/s.
 
-1. **Reference:** build R per patch from the assigned stack (1.6). Compute its residual noise per patch with `residual_noise_dn` (per-pixel std/√N, converted to radiance). **Report it**, for example as "median relative residual in the reference: x% (short stack), y% (mid), z% (long)."
-2. **Tune on bracket A:** grid search `lo ∈ {2, 5, 10, 20, 50} DN` × `hi ∈ {0.80, 0.85, 0.90, 0.95}·S_emp` per method, minimizing mean e(p). Report the chosen values and a small sensitivity table. Expect the optimal weights to be less sensitive to `lo`; the floor-clip bias is why `lo` still matters.
-3. **Freeze, then score bracket B.** Headline table: e(p) mean ± std over patches for B1, B2, B3, M1, M2, M3, M3e.
-4. **SNR-vs-radiance curve:** all methods plus the predicted curve from `Var[M]`. If the measured and predicted curves agree, that's the strongest validation of ambition 1 in the project.
-5. **Dynamic range in stops** (SNR = 1 and SNR = 10) for B1 vs. M3, with predicted values labeled as predicted.
-6. Write everything to `validation/eval.json` and the results JSON, and write the frozen thresholds to `validation/operating_point.json`. Every later run on every set reads them from there.
+## Step 13: Evaluation, tuning and the headline numbers — done
+
+Score every method on patches against the reference stacks, tune `lo`/`hi` on bracket A, freeze them, then score bracket B. Methods: B1, B2, B3, M1, M2, M3, M3j, M3e (table in 1.6).
+
+**Done (`hdr/evaluate.py`, `scripts/run_eval.py`, `tests/test_evaluate.py`; `run_merge_v1.py` no longer overwrites a frozen operating point). Rerun after review:** the first version's patches and its bracket B headline (all methods ≈ 3.2 %) did not measure the merges; see "What changed in the review" below.
+
+1. **References** (warped, cached under `validation/eval_cache/`): blurred and dip frames dropped (6 of the 4 s stack, 3 of the 30 s), the rest divided by their gain, `t_ref` from `reference_match[].estimated_s`. Median relative residual: 1/60 s 1.18 %, 1/4 s 1.06 %, 4 s 0.35 %, 30 s 0.32 %.
+2. **Light level and scene changes between captures** (`change_mask`, from the 1 s frames: each bracket's 1 s anchor and the sharp bookends 2 and 4, against bracket A's 1 s frame):
+   - The references share bracket A's time scale (Step 8 matched them to A), but each bracket's times are anchored at its own 1 s frame, and the light drifted: B's 1 s frame got **1.4 %** less light than A's (bookend 2, before the references, 1.1 %; bookend 4 1.9 %). Each bracket's merge is divided by this gain before scoring; without it B's e(p) roughly doubles (M3 0.69 → 1.74 %).
+   - The light *pattern* also drifts: B's 1 s frame differs from A's by a median 0.8 % per 32 px block (p90 3.5 %), while bookend 2 differs by only 0.2 %. The 30 s reference stack matches B better than A, so the pattern changed during the reference stacks. Blocks off by more than 5 % (a real change, such as the one patch the first version used, −13 % in B) are excluded, dilated by one block: 24 % of the frame. The smaller drift is an error floor for B, reported, not masked.
+3. **Patches** (`choose_patches`), chosen **per colour plane**: the first version measured texture and the 10–70 % band on the mixed mosaic, where raw R/G/B under the lamps differ by large factors, so a flat wall scored about 30 % "texture", nothing passed and the fallback took any window. Now texture is the mean `|∇R|/R` per plane pixel (misregistration of δ plane px gives about δ·texture), at most 4 %; ≥ 90 % of the plane's sites in band (the 30 s stack down to 2 % of S for the shadows); windows never touch. Result: **14 plane-patches** in 14 windows, texture 0.9–1.6 %, 6 from the 4 s stack and 8 from the 30 s, **26–996 DN/s**. The 1/60 s and 1/4 s stacks have no flat in-band window (at 1/4 s that needs over about 2000 DN/s; only the lamps are that bright, and they are edges or changed), so highlights are not scored on this scene.
+4. **Cross-check** of adjacent stacks, per plane, low-texture windows: 4 s/30 s median ratio 0.996 (p16–p84 0.992–1.002, n = 664), a **0.40 %** time-scale offset. The 1/60 s↔1/4 s and 1/4 s↔4 s pairs have no window where both are well exposed, so the 1/4 s stack cannot be cross-checked here.
+5. **Tuning on A** (crops, 25 grid points): the surface is flat. For M1/M3 all 25 points are within one standard error of the best (M3's spread 0.012 percentage points). Rule: the near-best point closest to the centre of the near-best set in (log `lo`, `hi`). Frozen: **M3 `lo` = 10 DN, `hi` = 0.85·S** (and the same for M1, M2, M3j, M3e; B3 `lo` = 50). The first version's "prefer the lowest `lo`" rule picked `lo` = 2 from noise-level differences with no shadow patches.
+6. **Bracket B** (frozen point, B's light-level gain divided out; B1 = the 1 s frame on both brackets, so A and B are comparable):
+
+| Method | e(p), bracket B | bias | scatter | e(p), bracket A (tuning) |
+|---|---|---|---|---|
+| B1 | 3.80 ± 2.58 % | -0.12 % | 3.70 % | 3.99 % |
+| B2 | 1.92 ± 1.77 % | -0.54 % | 1.55 % | 2.57 % |
+| B3 | 1.38 ± 0.21 % | -0.34 % | 1.25 % | 1.40 % |
+| M1 | 0.70 ± 0.29 % | -0.14 % | 0.61 % | 0.88 % |
+| M2 | 0.75 ± 0.31 % | -0.19 % | 0.64 % | 0.91 % |
+| M3 | 0.69 ± 0.29 % | -0.17 % | 0.60 % | 0.88 % |
+| M3j | 0.75 ± 0.32 % | -0.23 % | 0.63 % | 0.92 % |
+| M3e | 2.99 ± 0.67 % | +2.78 % | 0.78 % | 4.98 % |
+
+   - M3 ≈ M1 on these patches (26–996 DN/s), as Step 12 predicted; joint clipping (M2, M3j) costs a little; M3e is biased +2.8 % (on A +4.9 %; B's dipped 30 s frame partly cancels EXIF's error).
+   - M3's scatter 0.60 % vs a predicted 0.44 % (with the warp factor): the excess is the light-pattern drift and residual misregistration, and the measured SNR curve flattens near 150–200 above about 200 DN/s.
+   - **Unwarped check** on the four flattest windows (no interpolation, f = 1): measured scatter 0.50, 0.41, 0.68, 0.50 % vs predicted 0.46, 0.40, 0.65, 0.48 %: the noise model predicts the merge's noise within 2–7 %. This is the cleanest validation of ambition 1.
+7. **SNR curve** (`eval_snr.png`): B1 measured lies on its prediction; M3 lies between its predictions with and without warp smoothing up to about 200 DN/s, then flattens at the drift floor. Right panel: per-patch bias and scatter.
+8. **Dynamic range, predicted** (noise model, no warp smoothing, `lo` = 0 at the shadow end): B1 (1 s frame) **13.7** stops at SNR = 1, 8.4 at SNR = 10 (Project 1 measured 14.0); M3 **25.0** / **20.2** stops. Not measured: the patches span 26–996 DN/s.
+9. Outputs: `validation/eval.json`, `eval_snr.png`, frozen `operating_point.json`, `results3.json` (+ template), `decision.tex`. Caches in `validation/eval_cache/` (git-ignored): the four warped references, `light_and_change.npz` (rebuilt when the change threshold changes), and the bracket crops (rebuilt when the patch windows change). `test_evaluate` (9) passes.
+
+**What changed in the review:** per-plane patch selection on relative gradient; change mask; per-bracket light-level gain from the 1 s frames; e(p) split into bias and scatter; B1 on the 1 s frame for both brackets; adjacent-pair cross-check per plane (offset, not mean |err|); tuning rule; dynamic range without warp smoothing and no "measured" DR; results file updated key by key instead of rewritten.
 
 ## Step 14: Demosaic and color
 

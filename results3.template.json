@@ -11,7 +11,33 @@
 
   "operating_point_lo_dn": null,
   "operating_point_hi_fraction": null,
+  "operating_point_provisional": null,
+  "operating_point_per_method": null,
   "operating_point_path": "validation/operating_point.json",
+  "_comment_merge_v1": "Step 10. B1 middle frame, B3 equal weights, M1 hat weights on bracket A; zero-weight sites filled and flagged; clipped sites marked.",
+  "merge_v1_n_filled_M1": null,
+  "merge_v1_median_dn_per_s_M1": null,
+  "merge_v1_n_fill_clipped_M1": null,
+  "merge_v1_n_clipped_B1": null,
+  "merge_v1_predicted_snr_40_dn_per_s": null,
+  "merge_v1_path": "validation/merge_v1.json",
+  "_comment_merge_v2": "Step 11. M2 joint clipping: false-color pixels (>20% of luminance) on the moving and static crops, chroma error vs the 1/4 s reference, and M2's predicted SNR cost on bracket A.",
+  "merge_v2_false_color_px_moving": null,
+  "merge_v2_false_color_px_highlight": null,
+  "merge_v2_chroma_err_highlight": null,
+  "merge_v2_cost_bracket_A": null,
+  "merge_v2_n_filled_M2_bracket_A": null,
+  "merge_v2_path": "validation/merge_v2.json",
+  "_comment_merge_v3": "Step 12. M3 inverse-variance weights with predicted cuts (per site) and M3j (joint blocks); site-by-site predicted SNR vs M1/M2, moving-crop false color, M3e bias.",
+  "merge_v3_n_filled": null,
+  "merge_v3_median_dn_per_s": null,
+  "merge_v3_median_predicted_std_dn_per_s": null,
+  "merge_v3_median_predicted_snr_sitewise": null,
+  "merge_v3_pct_sites_worse_than_M1_gt_10": null,
+  "merge_v3_false_color_px_moving": null,
+  "merge_v3_M3e_over_M3": null,
+  "merge_v3_joint_policy": null,
+  "merge_v3_path": "validation/merge_v3.json",
 
   "conversion_gain_dn_per_e": [
     0.4423,
@@ -58,9 +84,23 @@
   "reference_residual_relative_short": null,
   "reference_residual_relative_mid": null,
   "reference_residual_relative_long": null,
+  "reference_residual_relative_1_4s": null,
+  "eval_time_scale_floor_pct": null,
+  "_comment_eval": "Step 13. Warped references; e(p) on patches; lo/hi tuned on A, scored on B; SNR curves include warp f_i.",
+  "eval_path": "validation/eval.json",
+  "eval_light_level_gain_bracket_B": null,
+  "eval_light_pattern_drift_pct_bracket_B": null,
+  "eval_patches": null,
+  "eval_unwarped_scatter_vs_predicted_pct": null,
+  "error_M3_bias_scatter_pct": null,
+  "error_M3_without_light_gain": null,
 
   "_comment_error": "Noise-corrected relative RMS error e(p) on bracket B, mean and std over patches. [value, uncertainty].",
   "error_B1_single": [
+    null,
+    null
+  ],
+  "error_B1_with_clipped": [
     null,
     null
   ],
@@ -80,7 +120,11 @@
     null,
     null
   ],
-  "error_M3_optimal_joint": [
+  "error_M3_optimal": [
+    null,
+    null
+  ],
+  "error_M3j_optimal_joint": [
     null,
     null
   ],
@@ -92,6 +136,7 @@
   "dynamic_range_stops_single_snr1": null,
   "dynamic_range_stops_merge_snr1": null,
   "dynamic_range_stops_merge_snr10": null,
+  "dynamic_range_predicted": null,
   "dynamic_range_single_frame_project1_stops": 14.0,
   "_comment_shutter": "Step 8. Frames >= 0.1 s: adjacent-pair ratio of sums on sites with 200 DN < value < 0.7*S in both frames, outside the defect mask, channel ratios weighted by site count, chained and anchored at 1 s on bracket A (blurred 1/4 s dropped; that stop filled from bracket B). Frames < 0.1 s: from the even linearity patches (slopes from the longer frames; sum of means / sum of slopes), flagged low confidence, because only lamp-edge sites overlap there and a sub-pixel shift moved those ratios by 2-4%. Each bracket is merged with its own final times (merge_times_s in the json); bracket B's 4 s and 30 s frames are light dips. Reference stacks: 4 s and 30 s match A; the 1/60 s stack's lamp-site match (-3.3%) is the same registration artifact, so it takes the patch time; the 1/4 s stack, measured against A's 1 s frame on ~400k sites, gives 0.2464 s vs 0.2517 s from B's chain, so that setting is known to about 2%.",
 

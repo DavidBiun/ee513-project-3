@@ -50,6 +50,27 @@ def load_bracket(config: SetConfig, role: str) -> tuple[np.ndarray, list[dict[st
     return np.stack(mosaics, axis=0), rows
 
 
+def bracket_rows(
+    config: SetConfig, role: str, *, skip: set[str] | frozenset[str] = frozenset()
+) -> tuple[list[Path], list[dict[str, Any]]]:
+    """Paths and EXIF rows of one role, checked like :func:`load_bracket`, without pixels.
+
+    The checks run on every file of the role; files named in ``skip`` (blurred frames)
+    are then left out of the returned lists. Stream the pixels with :func:`iter_mosaics`.
+    """
+    paths = frame_paths(config, role)
+    rows = exif_table(paths)
+    _assert_bracket_rows(config, rows)
+    keep = [i for i, path in enumerate(paths) if path.name not in skip]
+    return [paths[i] for i in keep], [rows[i] for i in keep]
+
+
+def iter_mosaics(paths: list[Path]):
+    """Yield one float32 RGGB mosaic at a time (black level asserted per file)."""
+    for path in paths:
+        yield load_mosaic(path)
+
+
 def exif_table(paths: list[Path]) -> list[dict[str, Any]]:
     """File, nominal shutter time, ISO, f-number, focal length, black, white, NEF compression."""
     paths = [Path(p) for p in paths]

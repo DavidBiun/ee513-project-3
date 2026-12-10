@@ -1,0 +1,158 @@
+{
+  "set": "bracket_03_night_eval",
+  "role": "bracket_A",
+  "files": [
+    "bracketA_t00017ms_1-60s_DSC_0002.NEF",
+    "bracketA_t00033ms_1-30s_DSC_0003.NEF",
+    "bracketA_t00067ms_1-15s_DSC_0004.NEF",
+    "bracketA_t00125ms_1-8s_DSC_0005.NEF",
+    "bracketA_t00500ms_1-2s_DSC_0007.NEF",
+    "bracketA_t01000ms_1s_DSC_0008.NEF",
+    "bracketA_t02000ms_2s_DSC_0009.NEF",
+    "bracketA_t04000ms_4s_DSC_0010.NEF",
+    "bracketA_t08000ms_8s_DSC_0011.NEF",
+    "bracketA_t15000ms_15s_DSC_0012.NEF",
+    "bracketA_t30000ms_30s_DSC_0013.NEF"
+  ],
+  "nominal_s": [
+    0.016666666666666666,
+    0.03333333333333333,
+    0.06666666666666667,
+    0.125,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0,
+    15.0,
+    30.0
+  ],
+  "times_s": [
+    0.015374795807768052,
+    0.03077191850540278,
+    0.062458721616906396,
+    0.1247107566700137,
+    0.4992838988606474,
+    1.0,
+    1.9960522727100842,
+    4.020431471167335,
+    8.091464242172833,
+    16.261862011620366,
+    32.62201188899882
+  ],
+  "dropped_blurred": [
+    "bracketA_t00250ms_1-4s_DSC_0006.NEF"
+  ],
+  "middle_index": 5,
+  "middle_file": "bracketA_t01000ms_1s_DSC_0008.NEF",
+  "lo_dn": 10.0,
+  "hi_fraction": 0.85,
+  "clip_fraction": 0.999,
+  "predicted_snr_at_40_dn_per_s": {
+    "B1": 9.249451191423748,
+    "M1": 76.05520392248064
+  },
+  "methods": {
+    "B1": {
+      "method": "B1",
+      "covered_fraction": 0.999317156760927,
+      "n_filled": 0,
+      "n_clipped": 944,
+      "filled_fraction": 0.0,
+      "median_dn_per_s": 179.5859375,
+      "p10_dn_per_s": 27.55782699584961,
+      "p90_dn_per_s": 659.2295532226562,
+      "p99_dn_per_s": 1189.941972656251,
+      "meta": {
+        "index": 5,
+        "t": 1.0,
+        "n_clipped": 944,
+        "n_above_hi": 1281
+      }
+    },
+    "B3": {
+      "method": "B3",
+      "covered_fraction": 0.9993158791859127,
+      "n_filled": 31,
+      "n_clipped": 25,
+      "filled_fraction": 1.2775750142593857e-06,
+      "median_dn_per_s": 181.69354248046875,
+      "p10_dn_per_s": 27.19457015991211,
+      "p90_dn_per_s": 667.3226501464846,
+      "p99_dn_per_s": 1188.226447753902,
+      "meta": {
+        "shortest_index": 0,
+        "shortest_t": 0.015374795807768052,
+        "longest_index": 10,
+        "n_fill_dark": 0,
+        "n_fill_bright": 31,
+        "n_fill_clipped": 25,
+        "n_fill_above_hi_only": 6
+      }
+    },
+    "M1": {
+      "method": "M1",
+      "covered_fraction": 0.9993158791859127,
+      "n_filled": 31,
+      "n_clipped": 25,
+      "filled_fraction": 1.2775750142593857e-06,
+      "median_dn_per_s": 179.7058868408203,
+      "p10_dn_per_s": 27.125941848754884,
+      "p90_dn_per_s": 662.0990600585938,
+      "p99_dn_per_s": 1190.296096191406,
+      "meta": {
+        "shortest_index": 0,
+        "shortest_t": 0.015374795807768052,
+        "longest_index": 10,
+        "n_fill_dark": 0,
+        "n_fill_bright": 31,
+        "n_fill_clipped": 25,
+        "n_fill_above_hi_only": 6
+      }
+    },
+    "B2": {
+      "method": "B2",
+      "covered_fraction": 0.018230913029286963,
+      "n_filled": 0,
+      "n_clipped": 0,
+      "filled_fraction": 0.0,
+      "median_dn_per_s": 326.24591064453125,
+      "p10_dn_per_s": 29.470415115356445,
+      "p90_dn_per_s": 761.8717529296875,
+      "p99_dn_per_s": 1619.69836425781,
+      "meta": {
+        "n_patches": 27,
+        "note": "Scored against M1 on linearity patches: a smoke check only (circular; picks long frames by construction). Step 13 uses the reference stacks.",
+        "patch_indices": [
+          10,
+          10,
+          9,
+          9,
+          9,
+          9,
+          8,
+          6,
+          10,
+          10,
+          9,
+          9,
+          10,
+          8,
+          8,
+          10,
+          9,
+          9,
+          8,
+          10,
+          9,
+          9,
+          9,
+          9,
+          9,
+          8,
+          7
+        ]
+      }
+    }
+  }
+}

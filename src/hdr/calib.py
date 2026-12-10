@@ -189,3 +189,31 @@ def save_defect_mask(path: Path, mask: np.ndarray, summary: dict[str, Any]) -> N
     path.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(path, defect_mask=mask.astype(np.uint8))
     path.with_suffix(".json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+
+
+def fill_defects(mosaic: np.ndarray, defect: np.ndarray) -> np.ndarray:
+    """Replace defect sites by the median of their same-channel 4-neighbours.
+
+    For display and demosaic only (the merge gives defects zero weight and leaves them
+    at 0, which a demosaic would read as data). Neighbours that are defects themselves
+    are ignored; a site with none left keeps its value.
+    """
+    out = np.array(mosaic, dtype=np.float32, copy=True)
+    defect = np.asarray(defect, dtype=bool)
+    if out.shape != defect.shape:
+        raise ValueError("mosaic and defect mask must have the same shape")
+    for row, col in CHANNELS.values():
+        plane = out[row::2, col::2]
+        bad = defect[row::2, col::2]
+        if not bad.any():
+            continue
+        padded = np.pad(np.where(bad, np.nan, plane), 1, constant_values=np.nan)
+        neighbours = np.stack(
+            [padded[:-2, 1:-1], padded[2:, 1:-1], padded[1:-1, :-2], padded[1:-1, 2:]], axis=0
+        )
+        ys, xs = np.nonzero(bad)
+        values = neighbours[:, ys, xs]
+        have = np.isfinite(values).any(axis=0)
+        if have.any():
+            plane[ys[have], xs[have]] = np.nanmedian(values[:, have], axis=0)
+    return out
