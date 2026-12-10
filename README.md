@@ -56,18 +56,21 @@ per patch (B2), and equal-weight (B3) and hat-weighted (M1) merges tuned on the 
 
 All frames: Nikon D5200, AF-S DX 18–55 mm f/3.5–5.6G VR at 18 mm (VR off, manual focus,
 taped), manual mode, **f/8, ISO 100** (auto ISO off), Active D-Lighting and long-exposure NR
-off, raw NEF (+JPEG), heavy tripod, remote shutter. Focus was checked at 100 % on the first and
+off, raw NEF (+JPEG), heavy tripod, remote shutter release. There was no tether cable, so the
+shutter time was changed by hand on the camera between frames; each touch could move the camera
+slightly (up to about 1.5 px on the evaluation set, about 4.7 px during `bracket_02_night`), which
+is why every frame is aligned before merging. Focus was checked at 100 % on the first and
 last frame of every bracket. NEFs are not committed; each set's `capture_log.md`, `set.yaml`
 and `rename_map.csv` are in `images/<set>/`.
 
 | Set | Scene and light | Frames |
 |---|---|---|
-| `bracket_03_night_eval` (evaluation) | Closed room, LED lamps only, blackout curtains; one untouched setup | brackets A (tune) and B (test), 12 frames each, 1/60–30 s in 1-stop steps; reference stacks 20 × 1/60 s, 20 × 1/4 s, 23 × 4 s, 20 × 30 s; 4 × 1 s bookends; 7 × 2 s with a small object moved each frame; 2 × 30 s lens-cap darks |
+| `bracket_03_night_eval` (evaluation) | Closed room, LED lamps only, blackout curtains; one tripod setup | brackets A (tune) and B (test), 12 frames each, 1/60–30 s in 1-stop steps; reference stacks 20 × 1/60 s, 20 × 1/4 s, 23 × 4 s, 20 × 30 s; 4 × 1 s bookends; 7 × 2 s with a small object moved each frame; 2 × 30 s lens-cap darks |
 | `bracket_02_night` (demo) | Lamp-lit room, coloured LED bulbs and strips, aquarium; blue LEDs clip even at 1/60 s | 34 frames, 1/60–30 s in 1/3-stop steps (12 whole stops merged), 4 bookends |
 | `bracket_01_cloudy_day` (captured, not processed) | Dining room and window on a rainy day | 35 frames, 1/60–30 s in 1/3-stop steps, 4 bookends |
 
 To reproduce with your own camera: shoot raw at fixed ISO and aperture, vary only the shutter
-time, keep 1 s bookends before and after the bracket, and write a `set.yaml` like the ones here.
+time (a tether or in-camera bracketing avoids touching the camera), keep 1 s bookends before and after the bracket, and write a `set.yaml` like the ones here.
 
 ## Results (headline)
 

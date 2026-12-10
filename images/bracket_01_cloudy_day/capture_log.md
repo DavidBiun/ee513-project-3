@@ -1,7 +1,7 @@
 # Capture log: bracket_01_cloudy_day
 Date, start–end time: 09/12/2026
 Camera: Nikon D5200, AF-S DX 18–55 f/3.5–5.6G VR @ 18 mm, VR OFF, MF
-Control: remote shutter control
+Control: remote shutter release; no tether cable, so the shutter time was changed by hand on the camera between frames
 Settings: M, ISO 100, f/8, NEF+J, ADL OFF, LENR OFF, WB Cloudy
 Filter: none 
 Support: tripod, exposure delay

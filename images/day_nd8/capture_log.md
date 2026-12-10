@@ -2,7 +2,7 @@
 
 Date, start–end time:
 Camera: Nikon D5200, AF-S DX 18–55 f/3.5–5.6G VR @ __ mm, VR OFF, MF (taped)
-Control: digiCamControl v__ over USB, laptop __
+Control: remote shutter release; shutter time set by hand on the camera (no tether)
 Settings: M, ISO 100 (Auto ISO OFF), f/11, NEF (compression: __), ADL OFF, LENR OFF, WB Daylight
 Filter: ND8 (brand, model)
 Support: tripod __, exposure delay / live view: __

@@ -19,12 +19,11 @@ EE 513 Introductory Image Processing}
 
 \begin{document}
 \maketitle
-\noindent{\small Repository URL: \url{https://github.com/DavidBiun/ee513-project-3}\\
-Demo video: ---}
+\noindent{\small Repository URL: \url{https://github.com/DavidBiun/ee513-project-3}}
 
 \begin{abstract}
 \noindent
-I built a classical HDR pipeline for raw NEF brackets from a tethered Nikon D5200 on a tripod, weighted by the Project~1 noise model. The merge is a weighted average of radiance on the Bayer mosaic, demosaiced once with a hybrid Malvar--He--Cutler / bilinear path. On the night evaluation set, noise-optimal merge M3 reaches $e(p)=0.69\pm0.29$\,\% against $3.8\pm2.6$\,\% for one metered frame, and about 25 vs 14 stops of predicted dynamic range at SNR\,1 (24 with the measured long-exposure dark noise). Durand local tone mapping ships (chosen on \texttt{bracket\_02\_night}).
+I built a classical HDR pipeline for raw NEF brackets from a Nikon D5200 on a tripod (remote shutter release, shutter time set by hand between frames), weighted by the Project~1 noise model. The merge is a weighted average of radiance on the Bayer mosaic, demosaiced once with a hybrid Malvar--He--Cutler / bilinear path. On the night evaluation set, noise-optimal merge M3 reaches $e(p)=0.69\pm0.29$\,\% against $3.8\pm2.6$\,\% for one metered frame, and about 25 vs 14 stops of predicted dynamic range at SNR\,1 (24 with the measured long-exposure dark noise). Durand local tone mapping ships (chosen on \texttt{bracket\_02\_night}).
 \end{abstract}
 
 \section{Pipeline and calibration}
@@ -69,7 +68,7 @@ Frames $\ge0.1$\,s from adjacent-pair ratios, anchored at 1\,s; shorter stops fr
 
 \section{Alignment}
 
-Every frame is measured directly against one session target on Gr (upsampled phase correlation on textured tiles, median shift, trusted when the tile spread is small). Evaluation set: the mean of six steady 4\,s frames; max trusted motion 1.49\,px; edge mismatch falls 55--63\,\% after the shift; untrusted and blurred frames stay unwarped. \texttt{bracket\_02\_night}: the camera moved about 4.7\,px during the session, so the mean of its bookends was a double image and five short frames came out untrusted. Aligned instead to its single 1\,s bracket frame, all 12 frames are trusted (shifts $-1.1$ to $+4.1$\,px) and the residual local misregistration is at most about 1\,px.
+Every frame is measured directly against one session target on Gr (upsampled phase correlation on textured tiles, median shift, trusted when the tile spread is small). Evaluation set: the mean of six steady 4\,s frames; max trusted motion 1.49\,px; edge mismatch falls 55--63\,\% after the shift; untrusted and blurred frames stay unwarped. \texttt{bracket\_02\_night}: the camera moved about 4.7\,px during the session (there was no tether, so the shutter time was changed by hand on the camera between frames), so the mean of its bookends was a double image and five short frames came out untrusted. Aligned instead to its single 1\,s bracket frame, all 12 frames are trusted (shifts $-1.1$ to $+4.1$\,px) and the residual local misregistration is at most about 1\,px.
 
 \section{Noise model}
 

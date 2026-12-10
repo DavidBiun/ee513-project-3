@@ -2,7 +2,7 @@
 
 Date, start–end time: 2026-12-09, 14:10:44 – 14:39:34
 Camera: Nikon D5200, AF-S DX 18–55 f/3.5–5.6G VR @ 18 mm, VR OFF, MF (taped)
-Control: remote shutter
+Control: remote shutter release; no tether cable, so the shutter time was changed by hand on the camera between frames
 Settings: M, ISO 100 (Auto ISO OFF), f/8, NEF+JPEG, ADL OFF, LENR OFF, WB incandescent
 Filter: none
 Support: tripod, exposure delay / live view: off

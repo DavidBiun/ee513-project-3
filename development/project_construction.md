@@ -10,7 +10,7 @@ David R. Biun, EE 513. Revised from the Nov 24 proposal. Updated Dec 9 (evening)
 
 ## 1.1 What is being built
 
-A classical HDR pipeline for raw NEF brackets from a tethered Nikon D5200 on a tripod:
+A classical HDR pipeline for raw NEF brackets from a Nikon D5200 on a tripod (remote shutter release; shutter time set by hand between frames):
 
 ```
 NEF bracket ──► load + calibrate ──► align ──► estimate actual shutter times
@@ -40,6 +40,7 @@ Ambition items carried by this story:
 | One reference stack (20–30 frames)                       | Four reference stacks as shot (1/60, 1/4, 4, 30 s), about 20 frames each                                                                                                                            | A single exposure cannot give a reference across the whole dynamic range                                                                                     |
 | "Tuned on one bracket, fixed on the rest" with one scene | Brackets A (tune) and B (test) of the night evaluation scene, plus the day and evening sets                                                                                                         | There must be a "rest"                                                                                                                                       |
 | Alignment implied                                        | Alignment run and shifts reported (Step 7)                                                                                                                                                          | The guidelines require it                                                                                                                                    |
+| Tethered capture (digiCamControl over USB), camera never touched | Remote shutter release; shutter time changed by hand on the camera between frames | No tether cable was available. Touching the dial moved the camera slightly: up to about 1.5 px on the evaluation set and about 4.7 px during `bracket_02_night`, all measured and corrected by alignment (Steps 7, 18) |
 | No capture log                                           | Capture log per experiment (template in Step 1)                                                                                                                                                     | The guidelines require it                                                                                                                                    |
 | No reference residual noise                              | Reported (Step 13)                                                                                                                                                                                  | The guidelines require it                                                                                                                                    |
 | EXIF shutter times                                       | Times estimated from data and compared with EXIF (Step 8)                                                                                                                                           | Nominal times are not actual times                                                                                                                           |
@@ -51,7 +52,7 @@ Ambition items carried by this story:
 - **Merge on the raw CFA mosaic, then demosaic once** with Project 2's Malvar–He–Cutler. This keeps the merge and the metric independent of demosaicing. Near extreme contrast (the bulb) MHC rings, so bilinear is used there (Step 14).
 - **Global tone map:** extended Reinhard on luminance. **Local tone map:** Durand–Dorsey bilateral base/detail on log luminance.
 - **Mertens:** OpenCV defaults, compared only in display space. The proposal's "tuned weights" claim is dropped.
-- **Evaluation scene:** `bracket_03_night_eval`**.** Lamplight behind blackout curtains is the steadiest light available and needs no filter. One untouched setup holds brackets A and B, the reference stacks, the moving-object bracket and the darks. All headline numbers come from it.
+- **Evaluation scene:** `bracket_03_night_eval`**.** Lamplight behind blackout curtains is the steadiest light available and needs no filter. One tripod setup (the camera touched only to change the shutter time) holds brackets A and B, the reference stacks, the moving-object bracket and the darks. All headline numbers come from it.
 - **Shutter times:** estimated from the data. EXIF is the starting guess and an ablation row.
 - **Ghost removal for brackets is out of scope.** The moving-object bracket is shown as a documented failure, with and without joint weights.
 - **Day set:** `bracket_01_cloudy_day`, rainy day, **f/8**, 1/60–30 s in 1/3-stop steps with four 1 s bookends. On a rainy day the window stays unclipped at f/8, 1/60 s (peak 9,221 DN), so the planned f/22 stand-in was dropped. The **ND8 reshoot is optional** (Step 22), worth it only on a sunny day for a higher-contrast set.
@@ -181,7 +182,7 @@ The D5200 subtracts its black offset in camera and clips negatives, so there is 
 | Auto ISO sensitivity control | **OFF** | In M it can still float the ISO and silently break the bracket |
 | ISO | 100 | Matches calibration |
 | Lens VR switch | **OFF** | VR on a tripod can drift or shift the image between frames |
-| Focus switch | **M** (manual) | A tethered capture can otherwise trigger AF |
+| Focus switch | **M** (manual) | Changing settings by hand or a half-press can otherwise trigger AF |
 | Focus and zoom rings | Taped after focusing | Zoom creep, accidental bumps |
 | Active D-Lighting | OFF | Raw exposure must be exactly what was set |
 | Long exposure NR | OFF | Dark-frame subtraction doubles capture time and changes the noise |
@@ -298,14 +299,14 @@ If the tripod stays in place between two sessions of the same scene, the crop bo
 
 ## Step 1: Capture preparation
 
-**Gear:** D5200 with the 18–55 VR, a heavy tripod, laptop with digiCamControl and a USB cable, gaffer tape, a lens cloth. An ND8 52 mm filter only for the optional sunny-day reshoot; nothing else is needed. Bring a spare battery, or run on AC: the reference stacks are long.
+**Gear:** D5200 with the 18–55 VR, a heavy tripod, a remote shutter release, gaffer tape, a lens cloth. **As shot:** no tether cable was available, so the shutter time was changed by hand on the camera between frames (the planned digiCamControl tether was not used). An ND8 52 mm filter only for the optional sunny-day reshoot; nothing else is needed. Bring a spare battery, or run on AC: the reference stacks are long.
 
 **Camera:** apply the settings table in 1.7. Then:
 
 1. Compose. Pick one focal length and tape the zoom ring.
 2. In live view, magnify to 100% on the main subject, focus manually, and tape the focus ring.
 3. Choose the aperture: **f/8** for every set (the rainy day included); **f/11 + ND8** only for an optional sunny-day reshoot. Keep it constant within a set.
-4. **Tether test:** fire two frames from digiCamControl at different shutter times. Confirm that both NEFs land on the laptop, that the EXIF ExposureTime differs, and that ISO = 100 in both. Use digiCamControl's bracketing feature if you trust it, or set each time by hand in the app. Either way, the camera is never touched.
+4. **Shutter test:** fire two frames with the remote at different shutter times (set by hand on the dial). Confirm that the EXIF ExposureTime differs and that ISO = 100 in both. Turn the dial gently and wait a moment before each exposure: every touch can move the camera a little, which Step 7 has to measure.
 5. **Find the bracket range** (1-stop steps from this list: 1/60, 1/30, 1/15, 1/8, 1/4, 1/2, 1, 2, 4, 8, 15, 30 s):
    - Shortest: the brightest region you care about is not blinking in the highlight display. JPEG-based blinkies clip before the raw does, so this is conservative. Never shorter than 1/60 s.
    - Longest: the darkest region you care about is clearly above black on the histogram, or 30 s.
@@ -317,7 +318,7 @@ If the tripod stays in place between two sessions of the same scene, the crop bo
 # Capture log: <set name>
 Date, start–end time:
 Camera: Nikon D5200, AF-S DX 18–55 f/3.5–5.6G VR @ __ mm, VR OFF, MF (taped)
-Control: digiCamControl v__ over USB, laptop __
+Control: remote shutter release; shutter time set by hand on the camera (no tether)
 Settings: M, ISO 100 (Auto ISO OFF), f/__, NEF (compression: __), ADL OFF, LENR OFF, WB Daylight
 Filter: none / ND8 (brand, model)
 Support: tripod __, exposure delay / live view: __
@@ -332,11 +333,11 @@ Notes / anomalies:
 
 ## Step 2: Capture the evaluation scene
 
-> **Shot Dec 9, 14:10–14:39, as** `bracket_03_night_eval` **(120 frames):** bookend → bracket A (12 whole stops) → bookend → reference stacks 20 × 1/60 s, 20 × 1/4 s, 23 × 4 s, 20 × 30 s → bookend → bracket B (12) → bookend → moving (7 × 2 s) → 2 × 30 s darks. **Four** reference stacks rather than three, because the scene spans more stops than three stacks 4 stops apart can cover. Everything has to come from **one untouched setup**: the reference is compared to the merge pixel by pixel.
+> **Shot Dec 9, 14:10–14:39, as** `bracket_03_night_eval` **(120 frames):** bookend → bracket A (12 whole stops) → bookend → reference stacks 20 × 1/60 s, 20 × 1/4 s, 23 × 4 s, 20 × 30 s → bookend → bracket B (12) → bookend → moving (7 × 2 s) → 2 × 30 s darks. **Four** reference stacks rather than three, because the scene spans more stops than three stacks 4 stops apart can cover. Everything has to come from **one tripod setup** (touched only to change the shutter time): the reference is compared to the merge pixel by pixel.
 
 **The evaluation scene is the night set**: lamps only, steady light, no filter needed. Choose a composition with real dynamic range: a lamp (shade or bulb) in frame, a lit tabletop, and a dark corner or a dark doorway. The lamps flicker, so keep every frame at 1/60 s or longer (1.7); the 1/60 s reference stack measures how much that matters. Bookends must agree within 0.5% (Step 5). If they don't (a lamp warming up, someone opening a door), find the cause and reshoot the bracket.
 
-Sequence (same composition throughout, nothing touched):
+Sequence (same composition throughout; the camera is touched only to change the shutter time):
 
 1. **Bookend** frame at the middle exposure.
 2. **Bracket A:** every step from shortest to longest.
