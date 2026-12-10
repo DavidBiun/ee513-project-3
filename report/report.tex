@@ -148,34 +148,35 @@ The noise model predicts the variance of a raw value $x$ as $K x + \sigma_r^2$ (
 \label{fig:noise}
 \end{figure}
 
-\section{Ablation}
+\section{Ablation: does the merge beat simpler alternatives?}
 \label{sec:ablation}
 
-Noise-corrected relative RMS error $e(p)$, mean $\pm$ sample std over 14 plane-patches on bracket~B. The reference is the mean of a tripod stack (20 $\times$ 1/60\,s, 19 $\times$ 1/4\,s, 16 $\times$ 4\,s and 17 $\times$ 30\,s after dropping dimmed frames), each patch taken from the stack that records it between 10 and 70\,\% of saturation; its residual noise (median relative standard error per site) is 1.18, 1.06, 0.35 and 0.32\,\% respectively, and $e(p)$ subtracts it. The baselines are classical and tuned on the same data: B1 (one metered frame), B2 (the best single frame per patch), and the equal-weight (B3) and hat-weighted (M1, the textbook merge) averages, whose \texttt{lo}/\texttt{hi} were tuned on bracket~A on the same grid as M3 and frozen. Frozen operating point: \texttt{lo}$=10$\,DN, \texttt{hi}$=0.85\,S$. The unpaired spread is mostly shared patch-to-patch variation; the right column is the paired difference vs M3 (pp, 95\,\% CI). M3 vs M1 is a tie (CI contains 0), as the sitewise predicted SNR ratio already said.
+The question is whether the noise-optimal merge earns its place over classical merges, and which of its parts matter. Each method is scored by $e(p)$, the rms relative error of its radiance against a reference over a flat patch. The reference is the mean of a tripod stack of 16--20 frames at one exposure, which is far less noisy than any merge (0.3--1.2\,\% per site, and its noise is subtracted from $e$). Fourteen flat patches, from 26 to 996\,DN/s, come from the 4\,s and 30\,s stacks, each patch scored against the stack that records it between 10 and 70\,\% of saturation; regions that changed by more than 5\,\% between captures are excluded. The bright end is not scored, because the 1/60 and 1/4\,s stacks have no flat region in range (only the lamps are that bright). Every merge's \texttt{lo}/\texttt{hi} cuts were tuned on bracket~A and frozen (\texttt{lo}$=10$\,DN, \texttt{hi}$=0.85\,S$ for M3), and the scores are on bracket~B. Because patches differ by up to $7\times$ in error from one another, methods are compared by their paired difference on the same patches.
 
-\begin{center}
-\begin{tabular}{llcc}
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{llcccc}
 \toprule
-Method & Role & $e(p)$ & paired vs M3 (pp) \\
+Method & What it is & $e(p)$ & $|$bias$|$ & scatter & minus M3 (pp, 95\,\% CI) \\
 \midrule
-B1 & single metered frame & $3.80\pm2.58$\,\% & $-3.11$ $[-4.44,-1.78]$ \\
-B2 & per-patch best frame & $1.92\pm1.78$\,\% & --- \\
-B3 & equal-weight merge & $1.38\pm0.22$\,\% & (M1$-$B3) $-0.68$ $[-0.75,-0.61]$ \\
-M1 & hat, per-channel clip & $0.70\pm0.29$\,\% & $-0.011$ $[-0.027,+0.006]$ \\
-M2 & hat, joint clip & $0.75\pm0.31$\,\% & --- \\
-M3 & noise-optimal (shipped) & $\mathbf{0.69\pm0.29}$\,\% & --- \\
-M3j & M3, joint blocks & $0.75\pm0.32$\,\% & $-0.054$ $[-0.119,+0.012]$ \\
-M3e & M3 with EXIF times & $2.99\pm0.67$\,\% & $+2.29$ $[+1.91,+2.68]$ \\
+B1 & single metered frame (1\,s) & $3.80\pm2.58$ & 0.74 & 3.70 & $+3.11$ $[+1.78, +4.44]$ \\
+B2 & best single frame per patch (oracle) & $1.92\pm1.77$ & 0.83 & 1.55 & $+1.23$ $[+0.20, +2.25]$ \\
+B3 & equal-weight merge & $1.38\pm0.21$ & 0.53 & 1.25 & $+0.69$ $[+0.62, +0.77]$ \\
+M1 & hat-weight merge (textbook) & $0.70\pm0.29$ & 0.31 & 0.61 & $+0.011$ $[-0.006, +0.027]$ \\
+M2 & M1 with joint clipping & $0.75\pm0.31$ & 0.36 & 0.64 & $+0.056$ $[-0.001, +0.113]$ \\
+M3 & noise-optimal merge (shipped) & $\mathbf{0.69\pm0.29}$ & 0.30 & 0.60 & --- \\
+M3j & M3 with joint clipping & $0.75\pm0.32$ & 0.36 & 0.63 & $+0.054$ $[-0.012, +0.119]$ \\
+M3e & M3 with EXIF times & $2.99\pm0.67$ & 2.78 & 0.78 & $+2.29$ $[+1.91, +2.68]$ \\
 \bottomrule
 \end{tabular}
-\end{center}
+\caption{Bracket~B, 14 patches, all in \%: $e(p)$ as mean $\pm$ standard deviation over patches, split into the patch's mean offset from the reference ($|$bias$|$) and the rms about it (scatter), $e^2\approx\text{bias}^2+\text{scatter}^2$. The last column is the paired difference from M3; positive means worse than M3. B2 picks each patch's frame by comparing with the reference, so it bounds what any single frame can do.}
+\label{tab:ablation}
+\end{table}
 
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.92\linewidth]{paired_eval.png}
-\caption{Per-patch M1$\to$M3 slope plot and paired differences with 95\,\% CI.}
-\label{fig:paired}
-\end{figure}
+\textbf{Result 1: merging is what matters, and weighting the frames is most of it.} A single frame has 3.8\,\% error, almost all of it noise (scatter 3.7\,\%), and it grows in the shadows as shot noise does, to 11\,\% at 26\,DN/s. Even the best single frame for each patch, chosen by looking at the answer, has 1.9\,\%. Averaging all the frames with equal weights brings the error to 1.4\,\%, but no lower on any patch: equal weights give the noisy short frames the same vote as the long ones. Weighting the frames, by a hat or by the noise model, halves it again to 0.7\,\%, better than equal weights on all 14 patches.
+
+\textbf{Result 2: the noise-optimal weights tie the textbook hat, because the floor is not the weights.} M3 minus M1 is $-0.011$ points, with a confidence interval that contains zero; M3 is better on 8 of the 14 patches, by at most 0.08 points. The tie was expected: both put their weight on the two or three longest frames that are well exposed at a site, and near the optimum the noise of a weighted average changes little with how the weight is split among them; the predicted SNR of the two differs by under 1\,\% at the median site. What is left, 0.6\,\% scatter against 0.44\,\% predicted from noise, is the same difference between consecutive captures that the A$-$B test measures (Section~\ref{sec:snr}), and no choice of weights removes it. M3 ships because its weights come with a predicted variance for every site, which the SNR and dynamic-range figures use, at no cost in accuracy. The other two variants behave as designed: EXIF times add a bias (2.8\,\% of the 3.0\,\%) and cost 2.3 points (Section~\ref{sec:times}); joint clipping costs about 0.05 points here, not significant, and pays off on moving objects (Section~\ref{sec:joint}).
+
 
 \section{SNR and dynamic range}
 \label{sec:snr}
@@ -199,6 +200,7 @@ Predicted DR (SNR\,1): single 13.7 stops, M3 25.0 stops; at SNR\,10, M3 20.2 sto
 \end{figure}
 
 \section{Joint clipping}
+\label{sec:joint}
 
 On the moving crop, false-color pixels ($>20$\,\% of luminance): M1 55, M2 2, M3 10, M3j 0. Static highlights need no fix. Figures: \texttt{merge\_v2\_moving.png}, \texttt{merge\_v2\_highlight.png}.
 
