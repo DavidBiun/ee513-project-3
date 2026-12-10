@@ -73,8 +73,7 @@ off, raw NEF (+JPEG), heavy tripod, remote shutter release. There was no tether 
 shutter time was changed by hand on the camera between frames; each touch could move the camera
 slightly (up to about 1.5 px on the evaluation set, about 4.7 px during `bracket_02_night`), which
 is why every frame is aligned before merging. Focus was checked at 100 % on the first and
-last frame of every bracket. NEFs are not committed; each set's `capture_log.md`, `set.yaml`
-and `rename_map.csv` are in `images/<set>/`.
+last frame of every bracket. NEFs are not committed; each set's `capture_log.md` and `set.yaml` are in `images/<set>/`.
 
 | Set | Scene and light | Frames |
 |---|---|---|
