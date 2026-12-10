@@ -148,7 +148,6 @@
   "paired_m3e_minus_m3_pp": null,
   "paired_m1_minus_b3_pp": null,
   "paired_m3_minus_b1_pp": null,
-  "paired_fig": null,
 
   "dynamic_range_stops_single_snr1": null,
   "dynamic_range_stops_merge_snr1": null,
@@ -234,10 +233,8 @@
   "tonemap_crops_fig": null,
   "demo_set_done": null,
   "demo_fig": null,
-  "demo_fig_day": null,
   "day_drift_check": null,
   "day_clip_frac_254": null,
-  "day_drift_fig": null,
   "_comment_mertens": "Step 16. OpenCV Mertens defaults on display-rendered bracket frames (same colour path as Step 14, no /t). Descriptive stats only — not scored on e(p).",
   "mertens_n_frames": null,
   "mertens_frac_channel_ge_254": null,
@@ -245,7 +242,6 @@
   "mertens_luma_p1_p99_spread": null,
   "mertens_timing_ms": null,
   "mertens_path": null,
-  "mertens_crops_fig": null,
 
   "latency_image_size_px": [
     6036,

@@ -37,7 +37,7 @@ Every frame is ISO\,100, f/8, raw NEF, loaded as an RGGB mosaic (Fig.~\ref{fig:p
 \item \textbf{Black level} 0\,DN from the metadata, confirmed by the linearity intercepts to about 1\,DN (Section~3).
 \item \textbf{Saturation} per channel from the histogram pile-up: R and B 16383\,DN, Gr and Gb \textbf{16199}\,DN. The metadata white level (16383) is wrong for green; a single threshold would turn blown highlights magenta.
 \item \textbf{Defect mask:} 16,569 sites (0.07\,\%), Project~1's map plus warm pixels above 32\,DN in both 30\,s lens-cap darks.
-\item \textbf{Noise model} from Project~1: $K=0.4423$\,DN/$e^-$, $\sigma_r^2=1.01$\,DN$^2$, checked on the new reference stacks (Section~6). The 30\,s darks, shot at the end of a long session, show more: frame-to-frame variance 4.0\,DN$^2$ (a lower bound; 47\,\% of values clip at 0) and a fixed pattern of 3.3\,DN rms, which only matters in the deepest shadows (Section~8).
+\item \textbf{Noise model} from Project~1: $K=0.4423$\,DN/$e^-$, $\sigma_r^2=1.01$\,DN$^2$, checked on the new reference stacks (Section~\ref{sec:noise}); the long-exposure dark noise is in Section~\ref{sec:snr}.
 \end{itemize}
 Shifts are measured on the Gr plane and applied to every colour plane; shutter times are estimated from the frames themselves (Section~4).
 
@@ -52,7 +52,7 @@ Shifts are measured on the Gr plane and applied to every colour plane; shutter t
 
 One log per set is in \texttt{images/<set>/capture\_log.md}. Headline numbers use only the evaluation set.
 
-\begin{center}
+\begin{center}\small
 \begin{tabular}{llll}
 \toprule
 Set & Light & Filter & Role \\
@@ -73,7 +73,7 @@ The merge turns every frame into radiance by dividing its raw value by its expos
 \item \emph{wrong exposure times} shift every point recorded at that time by the same fraction, whatever its brightness.
 \end{itemize}
 
-On \emph{bracket~A}, the first of the two identical whole-stop brackets in the evaluation session (1/60--30\,s, 12 frames; 11 after dropping a blurred 1/4\,s frame), eight flat 128\,px patches per colour plane (32 in all, spanning about 6 stops of scene radiance) were followed through every frame in which their mean lies between 20\,DN and 0.7\,$S$. Each patch's mean was fitted against time twice, through the origin and with a free intercept, weighted by the inverse noise variance $1/(K\bar x+\sigma_r^2)$ so the brightest frame does not dominate. The residuals of the origin fit separate the three causes: an error \emph{shared by all patches} at one time is the time; an error that \emph{depends on brightness} is the sensor.
+On \emph{bracket~A}, the first of the two identical whole-stop brackets in the evaluation session (1/60--30\,s, 12 frames; 11 after dropping a blurred 1/4\,s frame), eight flat 128\,px patches per colour plane (32 in all, spanning about 6 stops) were followed through every frame where their mean lies between 20\,DN and 0.7\,$S$, and each patch's mean was fitted against time, through the origin and with a free intercept, weighted by the inverse noise variance. The residuals separate the causes: an error \emph{shared by all patches} at one time is the time; one that \emph{depends on brightness} is the sensor.
 
 \textbf{Result 1: the labelled exposure times are wrong, not the sensor.} With the EXIF times, the points fall up to 9\,\% below their lines at 1/60--1/15\,s and 2\,\% above at 15--30\,s, and every patch moves together, bright and dark alike: the median over patches (the shared part) is 5.7\,\% rms (Fig.~\ref{fig:linearity}, left). Reading 1/60, 1/30, 1/15, 15 and 30\,s as the powers of two 1/64, 1/32, 1/16, 16 and 32\,s cuts the shared part to 1.2\,\% (middle), and the times estimated in Section~4 to 0.4\,\% (right). So the shutter's real times differ from its labels by several percent, enough to leave a brightness step wherever the merge hands a region from one exposure to the next, and Section~4 measures them from the frames instead.
 
@@ -81,7 +81,7 @@ On \emph{bracket~A}, the first of the two identical whole-stop brackets in the e
 
 \textbf{Result 3: the response is linear within about 1\,\%.} The part of the residual that differs between patches does not depend on brightness: dark patches ($<60$\,DN) minus bright ones $+0.1$\,\%, and with the final times what remains is 0.4\,\% shared and 0.9\,\% between patches over 20\,DN to 0.7\,$S$, with no ordering by brightness (the colours in Fig.~\ref{fig:linearity} are mixed at every time). Raw values can therefore go into the merge as they are, with no linearisation curve: frames of different exposure agree on the radiance of the same point to about 1\,\%, which is the assumption the merge rests on.
 
-\begin{figure}[ht]
+\begin{figure}[tb]
 \centering
 \includegraphics[width=\linewidth]{linearity_times.png}
 \caption{The same measurements in all three panels: for each of the 32 patches of bracket~A, how far each frame's mean falls from the patch's best line through the origin, coloured by the patch's brightness. Only the exposure times used in the fit change: the labelled times (left), the labels read as powers of two (middle), and the times estimated from the frames (right, Section~4). With the labels, every patch is off by the same amount at a given time (the black median line steps from $-9$ to $+2$\,\%): the times are wrong, not the sensor. With the estimated times the shared part is 0.4\,\%, and at every time bright and dark patches are mixed, so the response does not depend on brightness.}
@@ -97,27 +97,17 @@ For a static scene under steady light, two adjacent frames see the same radiance
 
 \textbf{Result 1: the labels are rounded names, and the longest times run long.} From 1/8 to 8\,s the measured times are within 1.2\,\% of their labels (Table~\ref{tab:times}). The 15 and 30\,s frames run 8.4 and 8.7\,\% long, and 1/60--1/15\,s run 6--8\,\% short: the shutter steps in powers of two (16, 32\,s; 1/64, 1/32, 1/16\,s), and the 15 and 30\,s frames are another 1.6--1.9\,\% longer still. The measurement repeats: bracket~B gives the same times within 0.65\,\% (apart from two frames dimmed by a dip in the room light, which are corrected as light changes), and the 4 and 30\,s reference stacks agree within 0.5\,\%. Only the short end is less certain, to about 2\,\%, and the short frames are used only for the brightest sites. Every merge uses these measured times, which are known to about 0.5\,\% where nearly all of the merge's weight sits; with them the shared residual in Fig.~\ref{fig:linearity} (right) falls to 0.4\,\%.
 
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{rrrrl}
+\begin{table}[tb]
+\centering\small\setlength\tabcolsep{3.5pt}
+\begin{tabular}{lcccccccccccc}
 \toprule
-Label (s) & Measured (s) & vs label & vs power of two & Source \\
-\midrule
-1/60 & 0.01537 & $-7.8$\,\% & $-1.6$\,\% & patches (low confidence) \\
-1/30 & 0.03077 & $-7.7$\,\% & $-1.5$\,\% & patches (low confidence) \\
-1/15 & 0.06246 & $-6.3$\,\% & $-0.1$\,\% & patches (low confidence) \\
-1/8 & 0.1247 & $-0.2$\,\% & & ratio chain \\
-1/4 & 0.2517 & $+0.7$\,\% & & ratio chain (bracket~B) \\
-1/2 & 0.4993 & $-0.1$\,\% & & ratio chain \\
-1 & 1 & anchor & & \\
-2 & 1.996 & $-0.2$\,\% & & ratio chain \\
-4 & 4.020 & $+0.5$\,\% & & ratio chain \\
-8 & 8.091 & $+1.1$\,\% & & ratio chain \\
-15 & 16.26 & $+8.4$\,\% & $+1.6$\,\% & ratio chain \\
-30 & 32.62 & $+8.7$\,\% & $+1.9$\,\% & ratio chain \\
+Label (s) & 1/60 & 1/30 & 1/15 & 1/8 & 1/4 & 1/2 & 1 & 2 & 4 & 8 & 15 & 30 \\
+Measured (s) & .01537 & .03077 & .06246 & .1247 & .2517 & .4993 & 1 & 1.996 & 4.020 & 8.091 & 16.26 & 32.62 \\
+vs label (\%) & $-7.8$ & $-7.7$ & $-6.3$ & $-0.2$ & $+0.7$ & $-0.1$ & --- & $-0.2$ & $+0.5$ & $+1.1$ & $+8.4$ & $+8.7$ \\
+vs power of two (\%) & $-1.6$ & $-1.5$ & $-0.1$ & & & & & & & & $+1.6$ & $+1.9$ \\
 \bottomrule
 \end{tabular}
-\caption{Exposure times of bracket~A measured from the frames.}
+\caption{Exposure times of bracket~A measured from the frames, anchored at 1\,s. The three shortest come from the linearity patches (low confidence); 1/4\,s comes from bracket~B, whose bracket~A frame was blurred.}
 \label{tab:times}
 \end{table}
 
@@ -141,9 +131,9 @@ The noise model predicts the variance of a raw value $x$ as $K x + \sigma_r^2$ (
 
 \textbf{Result 2: long exposures differ between frames by more than the model allows.} The 30\,s stack's variance is 1.2 times the prediction at 300\,DN and rises to about 1.9 at $10^4$\,DN; growing with the signal, it acts like an extra 0.8\,\% of the signal that changes from frame to frame (the top of the 4\,s stack shows about 0.4\,\%). Gain changes of whole frames were already divided out, so this varies within the frame. It is the same kind of excess the A$-$B test finds between the two brackets (Section~\ref{sec:snr}), and it makes the noise model a description of one frame's noise, not of everything that differs between captures; the 30\,s stack was therefore left out of the fit.
 
-\begin{figure}[ht]
+\begin{figure}[tb]
 \centering
-\includegraphics[width=0.8\linewidth]{noise_ratio.png}
+\includegraphics[width=0.68\linewidth]{noise_ratio.png}
 \caption{Variance across the frames of each tripod stack, binned by signal level, divided by Project~1's prediction $K x + \sigma_r^2$. A ratio of 1 means the model is right; the grey band is Project~1's uncertainty in $K$. Green planes (hollow) read below the model and red and blue (filled) above. The 30\,s stack (grey, not used in the fit) rises well above the model at high signal.}
 \label{fig:noise}
 \end{figure}
@@ -151,9 +141,9 @@ The noise model predicts the variance of a raw value $x$ as $K x + \sigma_r^2$ (
 \section{Ablation: does the merge beat simpler alternatives?}
 \label{sec:ablation}
 
-The question is whether the noise-optimal merge earns its place over classical merges, and which of its parts matter. Each method is scored by $e(p)$, the rms relative error of its radiance against a reference over a flat patch. The reference is the mean of a tripod stack of 16--20 frames at one exposure, which is far less noisy than any merge (0.3--1.2\,\% per site, and its noise is subtracted from $e$). Fourteen flat patches, from 26 to 996\,DN/s, come from the 4\,s and 30\,s stacks, each patch scored against the stack that records it between 10 and 70\,\% of saturation; regions that changed by more than 5\,\% between captures are excluded. The bright end is not scored, because the 1/60 and 1/4\,s stacks have no flat region in range (only the lamps are that bright). Every merge's \texttt{lo}/\texttt{hi} cuts were tuned on bracket~A and frozen (\texttt{lo}$=10$\,DN, \texttt{hi}$=0.85\,S$ for M3), and the scores are on bracket~B. Because patches differ by up to $7\times$ in error from one another, methods are compared by their paired difference on the same patches.
+The question is whether the noise-optimal merge earns its place over classical merges, and which of its parts matter. Each method is scored by $e(p)$, the rms relative error of its radiance over a flat patch against a reference: the mean of a tripod stack of 16--20 frames at one exposure (residual noise 0.3--1.2\,\% per site, subtracted from $e$). Fourteen flat patches from 26 to 996\,DN/s come from the 4\,s and 30\,s stacks; regions that changed by more than 5\,\% between captures are excluded, and the bright end is not scored because the short stacks have no flat region in range. The \texttt{lo}/\texttt{hi} cuts were tuned on bracket~A and frozen (\texttt{lo}$=10$\,DN, \texttt{hi}$=0.85\,S$ for M3); scores are on bracket~B, compared by paired differences on the same patches, since patches differ by up to $7\times$ in error.
 
-\begin{table}[ht]
+\begin{table}[tb]
 \centering\small
 \begin{tabular}{llcccc}
 \toprule
@@ -178,126 +168,94 @@ M3e & M3 with EXIF times & $2.99\pm0.67$ & 2.78 & 0.78 & $+2.29$ $[+1.91, +2.68]
 \textbf{Result 2: the noise-optimal weights tie the textbook hat, because the floor is not the weights.} M3 minus M1 is $-0.011$ points, with a confidence interval that contains zero; M3 is better on 8 of the 14 patches, by at most 0.08 points. The tie was expected: both put their weight on the two or three longest frames that are well exposed at a site, and near the optimum the noise of a weighted average changes little with how the weight is split among them; the predicted SNR of the two differs by under 1\,\% at the median site. What is left, 0.6\,\% scatter against 0.44\,\% predicted from noise, is the same difference between consecutive captures that the A$-$B test measures (Section~\ref{sec:snr}), and no choice of weights removes it. M3 ships because its weights come with a predicted variance for every site, which the SNR and dynamic-range figures use, at no cost in accuracy. The other two variants behave as designed: EXIF times add a bias (2.8\,\% of the 3.0\,\%) and cost 2.3 points (Section~\ref{sec:times}); joint clipping costs about 0.05 points here, not significant, and pays off on moving objects (Section~\ref{sec:joint}).
 
 
-\section{SNR and dynamic range}
+\section{SNR and dynamic range: how much range does the merge add?}
 \label{sec:snr}
 
-Predicted DR (SNR\,1): single 13.7 stops, M3 25.0 stops; at SNR\,10, M3 20.2 stops. Project~1 single-frame floor 14.0 stops. The two 30\,s lens-cap darks (end of session, warm sensor) show more noise than the model's read noise: frame-to-frame variance 4.0\,DN$^2$ against 1.01 (a lower bound, since 47\,\% of values clip at 0), fixed pattern 3.3\,DN rms, mean 2.2\,DN. With that noise in the 30\,s frame, the SNR-1 floor rises from 1.25 to 2.23\,DN and the merge's predicted DR drops by 0.84 stops, to about 24.1. Figure: \texttt{validation/eval\_snr.png}.
+Dynamic range is the span from the faintest radiance a pipeline records with SNR\,1 to the brightest it records before clipping. It cannot be measured on these scenes: the darkest flat regions still have SNR $\ge38$ in the merge, so the floor is never reached. It is predicted instead from the noise model and the measured times: the bright end is the shortest frame's clipping level, the faint end is where the merge's predicted SNR falls to 1. Precision is measured directly by merging brackets A and B independently and differencing them: anything common to both cancels, so the difference holds only the noise of the two merges, binned by radiance on flat sites from 11 to 904\,DN/s.
 
-\textbf{A$-$B repeatability (precision, no reference).} Differencing independent merges of brackets A and B, binned by their average radiance on flat sites and high-passed to remove light drift, measures noise from 11 to 904\,DN/s (6.3 stops; SNR $\ge38$ everywhere, so no dynamic range is measured). Bias common to A and B cancels, so this is precision, not accuracy. The single 1\,s frames match the model, warp factor included (measured/predicted variance 0.92--1.16). The merges do not: M3 shows 1.2--1.8$\times$ the predicted variance where predicted SNR $<100$ and up to 4.7$\times$ above, fitted as an extra $0.22$\,DN/s plus \textbf{0.58\,\% of $\Phi$} per bracket, which caps measured SNR near 140--155 (M1 the same). To locate it, single frames of A and B at the same exposure were differenced, warped and unwarped: the extra term is 0.6--0.7\,\% of $\Phi$ at 4 and 15\,s and about 2\,\% at 30\,s, the same with and without warping, and unchanged by adding the measured dark noise. So it is not the warp or the noise model: consecutive captures of the scene differ at pixel scale by about 0.6\,\% (2\,\% at 30\,s), and the merge inherits it. The 1\,s frames cannot see it (their SNR is below 60). It is also the floor under $e(p)$: Step~13's M3 scatter was 0.60\,\% against 0.44\,\% predicted.
+\textbf{Result 1: the merge extends the predicted range from 13.7 to about 24 stops.} A single metered frame spans 13.7 stops; the merge spans 25.0 at SNR\,1 and 20.2 at SNR\,10. Two 30\,s lens-cap darks, taken at the end of the session with the sensor warm, show more noise than the model's read noise (frame-to-frame variance 4.0\,DN$^2$ against 1.01, a lower bound because 47\,\% of values clip at 0, and a fixed pattern of 3.3\,DN rms). With that noise in the 30\,s frame the SNR-1 floor rises from 1.25 to 2.23\,DN and the merge's range drops by 0.84 stops, to about 24.1. The gain of about ten stops comes from the 2000:1 (11-stop) span of exposure times; its faint end is set by the longest frame's dark noise, not by the merge.
 
-\begin{figure}[ht]
+\textbf{Result 2: consecutive captures differ by more than noise, which caps the merge's SNR near 150.} The single 1\,s frames of A and B match the noise model (measured over predicted variance 0.92--1.16), so the test itself works. The merges do not: M3's measured SNR follows the prediction in the shadows but levels off at 140--155 while the prediction rises to about 300 (Fig.~\ref{fig:repeat}, left), and an extra 0.58\,\% of the signal per bracket (plus a small constant) accounts for it. Single frames of A and B at the same exposure locate it (right): there is none at 1\,s, about 0.6--0.7\,\% of the signal at 4 and 15\,s, and 1.8\,\% at 30\,s. It is the same without warping (0.7, 0.8 and 2.1\,\%) and with the measured dark noise added to the prediction, so it is neither the alignment nor the noise model: two captures of the same static scene differ at pixel scale by an amount that grows with exposure time, and its cause was not identified. The merge inherits it, and it is the floor under the ablation's 0.6\,\% scatter (Section~\ref{sec:ablation}); the 1\,s frames cannot see it because their own SNR is below 60.
+
+\begin{figure}[tb]
 \centering
-\includegraphics[width=0.92\linewidth]{eval_snr.png}
-\caption{Measured SNR for each method, with the noise-model prediction.}
-\label{fig:snr}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.92\linewidth]{repeatability_snr.png}
-\caption{A$-$B repeatability: measured vs predicted SNR, and variance ratio.}
+\includegraphics[width=\linewidth]{repeatability_report.png}
+\caption{Left: SNR of one bracket, measured from the difference of independent merges of brackets A and B, against the noise-model prediction. The single 1\,s frame matches; the merge (M3) levels off near 150, which a prediction with an extra 0.58\,\% of the signal reproduces (dotted). Right: the same test on single frames of A and B at one exposure, as measured over predicted variance; the excess appears at 4\,s and grows with exposure time.}
 \label{fig:repeat}
 \end{figure}
 
-\section{Joint clipping}
+\section{Joint clipping: does a moving object leave false colour?}
 \label{sec:joint}
 
-On the moving crop, false-color pixels ($>20$\,\% of luminance): M1 55, M2 2, M3 10, M3j 0. Static highlights need no fix. Figures: \texttt{merge\_v2\_moving.png}, \texttt{merge\_v2\_highlight.png}.
+The merge drops a sample from a frame when it is near saturation. If that decision is made channel by channel, a bright object that moves can have its red clipped in one frame and its green in another, so the channels of one pixel are averaged over different frames, at different moments of the motion, and their mix is a colour that was never in the scene. Joint clipping drops the whole $2\times2$ block from a frame when any of its channels is near saturation, so every channel of a pixel comes from the same frames; motion then leaves a ghost, but not a false colour. On the seven 2\,s frames of the moving-object capture, pixels whose chroma exceeds 20\,\% of their luminance number 55 for the hat merge with per-channel cuts (M1), 2 with joint cuts (M2), 10 for the shipped M3 and 0 for M3 with joint blocks (M3j) (Fig.~\ref{fig:joint}). M3 already removes most of the false colour although its cuts are per site, because it places them on a prediction smoothed from the joint-clipped first pass, not on each frame's own value. Joint blocks remove the rest but cost about 0.05 points of $e(p)$ on static patches (not significant, Section~\ref{sec:ablation}); on static highlights the two policies give the same image.
 
-\begin{figure}[ht]
+\IfFileExists{../validation/joint_moving.png}{%
+\begin{figure}[tb]
 \centering
-\includegraphics[width=0.92\linewidth]{merge_v2_moving.png}
-\caption{False color from per-channel clipping beside the neutral ghost from joint clipping.}
+\includegraphics[width=0.85\linewidth]{joint_moving.png}
+\caption{The moving-object crop merged three ways, with each method's count of false-colour pixels.}
 \label{fig:joint}
-\end{figure}
+\end{figure}}{}
 
-\section{Tone mapping}
+\section{Tone mapping: how is 12--13 stops shown on a display?}
+\label{sec:tonemap}
 
-Global: extended Reinhard. Local: Durand--Dorsey (bilateral at 1/4 resolution, robust base compression to contrast 100, $k\le1$, white at output p99.9, colour $s{=}0.7$). On bracket~B ($k{=}1$) the test is weak. On \texttt{bracket\_02\_night} ($k{=}0.66$, 12.5 stops) Durand keeps the aquarium and the lamp-lit wall that Reinhard blows out, with no halo at 100\,\% on \texttt{plant\_edge} (dark leaves against the bright wall) or \texttt{aquarium}: \textbf{ship local}. Pixels with a channel at 254+: Durand 0.53\,\%, Reinhard 8.6\,\%, Mertens 1.8\,\%. The cost is a dark image (luma median 31 vs 86 and 56). Mertens (OpenCV defaults, display space) is not scored on $e(p)$; on bracket~B it clips least (0.018\,\%) and has the flattest contrast.
+The demo scenes span 12.5 (night) and 13.5 stops (day) between their 0.1st and 99.9th percentiles, far more than an 8-bit display can show. A global operator (extended Reinhard) compresses each pixel by its own brightness, so in a scene this wide everything bright is pushed toward white together. A local operator (Durand--Dorsey) splits log luminance into a base layer, a bilateral-filtered version that holds the large-scale lighting, and the detail around it, and compresses only the base, here to a contrast of 100, so texture survives inside bright and dark regions alike. Its risk is a halo where the filter's edge-stopping fails.
 
-\begin{figure}[ht]
+\textbf{Result: the local operator keeps the bright regions the global one blows out, without halos, at the cost of a darker image.} On the night set Durand keeps the aquarium and the lamp-lit wall that Reinhard turns white, with no halo at 100\,\% on the plant leaves against the bright wall or on the aquarium (Fig.~\ref{fig:tonemap}); 0.53\,\% of its pixels have a channel at 254 or more, against 8.6\,\% for Reinhard. The price is a dark image (median luma 31 against Reinhard's 86). The choice had to be made on a demo set: the evaluation bracket's base already fits in a contrast of 100, so Durand applies no compression there and the test is empty. Durand ships, with the same parameters for every set.
+
+\begin{figure}[tb]
 \centering
-\includegraphics[width=0.92\linewidth]{tonemap_bracket_02_night_bracket_full_crops.png}
-\caption{Global, local, and crop comparison on the night demo set (ship decision).}
+\includegraphics[width=\linewidth]{tonemap_bracket_02_night_bracket_full_crops.png}
+\caption{Night set, six crops at 100\,\%: global Reinhard (top) and local Durand (bottom) with the same parameters for every set.}
 \label{fig:tonemap}
 \end{figure}
 
-\section{Demo sets}
+\section{Demo sets: the whole pipeline on new scenes}
 \label{sec:demo}
 
-\texttt{bracket\_02\_night}: alignment, effective times, wall-patch WB (R\,1.136, B\,3.700), Durand/Reinhard, Mertens, predicted-SNR demo figure (\texttt{demo\_bracket\_02\_night.png}). No reference for either demo set.
+Both demo sets ran through the full pipeline with nothing tuned on them: alignment, measured times, the merge, white balance from a patch of white wall, and Durand. Neither has a reference, so they show the pipeline working, not its accuracy. The night set (a lamp-lit room with an aquarium and LEDs, 12.5 stops) moved 4.7\,px and was aligned to a single 1\,s frame (Section~\ref{sec:align}). The day set (rainy daylight through a window plus room lamps, 13.5 stops) moved up to 8.2\,px, and its daylight changed during the bracket.
 
-\begin{figure}[ht]
+\textbf{Result 1: exposure fusion looks better, and ships only as the comparison.} Mertens fusion (Fig.~\ref{fig:demo}, right) has midtones about twice as bright (median luma 56 against 32 at night, 105 against 55 by day) and more local contrast, for three to four times as many clipped pixels (1.8--2.1\,\% against 0.5\,\%). It wins on looks because it never forms radiance: it blends the frames as images, weighting each pixel by its contrast, saturation and closeness to mid-grey, so it needs no times, noise model or merge, and its output is a picture, not a measurement. Durand is a display of the measured radiance that every earlier section validates, so it is what this pipeline produces. Its darkness is a choice of parameters, not of the method: with the white point at the 99.9th percentile and the base compressed to a contrast of 100, the median falls well below mid-grey.
+
+\begin{figure}[tb]
 \centering
-\includegraphics[width=0.92\linewidth]{demo_bracket_02_night.png}
-\caption{Shipped tone map, Mertens, and predicted SNR on the night demo set.}
+\includegraphics[width=0.82\linewidth]{demo_pair.png}
+\caption{Both demo sets: the shipped tone map of the merged radiance (left) and Mertens exposure fusion of the bracket frames (right), with median luma and the share of pixels with a channel at 254 or more.}
 \label{fig:demo}
 \end{figure}
 
-\texttt{bracket\_01\_cloudy\_day} (rainy daylight through a window plus room lamps): the hand-set shutter moved the camera up to 8.2\,px, all 12 frames aligned to the 1\,s step; white balance from a white wall (R\,2.13, B\,2.05; the daylight preset left it blue). The scene spans 13.5 stops; Durand ($k{=}0.60$) clips 0.50\,\% of pixels against Reinhard's 3.2\,\%, the same pattern as the night set.
-
-\textbf{Effective exposures under drifting, mixed light.} The light fell during the bracket, so each frame's time was estimated as an \emph{effective} exposure (shutter time $\times$ light level) from the adjacent-frame ratios, short frames included. Dividing by the shutter times measured under steady lamps gives the light level each frame saw; the four 1\,s bookends measure it independently. They agree within 5.5\,\% (median), but the short frames, shot while the light fell fastest, read 7.5--19.6\,\% low. Splitting the bookends by region shows why: the window's daylight fell 38\,\% between bookends 1 and 3 while the room fell 7\,\%. No single exposure per frame is right for both; the ratio chain is a mix that keeps neighbouring frames consistent (no seams), so in the merge the window, recorded mostly by the early short frames, is brighter relative to the room than at any one instant. This is a limit of bracketing under unevenly drifting light, not of the estimator (Fig.~\ref{fig:daydrift}).
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.92\linewidth]{demo_bracket_01_cloudy_day.png}
-\caption{Day demo set: shipped tone map, Mertens, and predicted SNR.}
-\label{fig:demoday}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.85\linewidth]{day_drift_check.png}
-\caption{Day set: light level implied by the effective exposures vs the 1\,s bookends (left) and their difference by shutter time (right).}
-\label{fig:daydrift}
-\end{figure}
+\textbf{Result 2: under unevenly drifting light, no single exposure per frame is right.} On the day set each frame's time was estimated as an \emph{effective} exposure (shutter time $\times$ light level) from the adjacent-frame ratios. Against the light level measured independently by the four 1\,s bookends, they agree within 5.5\,\% (median), but the short frames, shot while the light fell fastest, read 7.5--19.6\,\% low. Splitting the bookends by region shows why: the window's daylight fell 38\,\% between the first and third bookend while the room fell 7\,\%. The ratio chain keeps neighbouring frames consistent, so the merge has no seams, but the window, recorded mostly by the early short frames, is brighter relative to the room than at any one instant: a limit of bracketing under unevenly changing light, not of the estimator.
 
 \section{Latency}
+\label{sec:latency}
 
-Ryzen 9 5900XT, CPU only, first run discarded. \textbf{Full resolution} (bracket~A, 11 frames, $6036\times4020$ mosaic, 3 runs): end-to-end $37.1\pm0.1$\,s; \textbf{slowest stage: the merge} (two weighted passes, M2 then M3). Sample crop ($512\times512$, 12 frames, 9 runs): $1.31\pm0.08$\,s, merge and demosaic tied. Mertens on 12 full frames takes 168\,s to render and 34\,s to fuse (context, not a stage).
-
-\begin{center}
-\begin{tabular}{lrr}
-\toprule
-Stage & Full res (s) & Sample (ms) \\
-\midrule
-NEF decode & $3.9$ & -- \\
-warp & $0.7$ & -- \\
-merge (M2 + M3) & $\mathbf{13.6}$ & $433\pm32$ \\
-demosaic + colour & $10.5$ & $420\pm18$ \\
-tone map (Durand) & $6.0$ & $70\pm9$ \\
-write & $2.1$ & $34\pm3$ \\
-\midrule
-End to end & $37.1\pm0.1$ & $1313\pm79$ \\
-\bottomrule
-\end{tabular}
-\end{center}
+On a Ryzen 9 5900XT, CPU only, the full-resolution pipeline takes $37.1\pm0.1$\,s for bracket~A's 11 frames ($6036\times4020$), and the slowest stage is the merge (13.6\,s, two weighted passes); a $512\times512$ crop of 12 frames takes 1.3\,s.
 
 \section{Failure crops}
+\label{sec:failures}
 
-(1)~Durand showed no halo on the ship crops, so the display-space failure is the Mertens contour rings from whitening every frame's own clipped sites (Fig.~\ref{fig:rings}; fixed by whitening only the merge's clipped sites and clamping each channel at 1). (2)~Moving-object ghost: M1 false color vs M2/M3j neutral ghost. (3)~Highlight clipped in every frame: the bulb / blue LED in \texttt{bracket\_02\_night}, filled from the shortest frame (lower bound) and neutralized.
+\textbf{Exposure fusion drew contour rings around clipped lights.} Fusion needs to know which pixels are clipped so it can show them white; whitening each frame's own clipped pixels draws a ring at every frame's clipping edge around the LED, because each frame clips a different area (Fig.~\ref{fig:rings}, left). Whitening nothing loses the white core (centre). Whitening only the sites the merge marks as clipped in every frame, and clamping each channel at 1, gives one smooth core (right); that version is the one compared in Section~\ref{sec:demo}.
 
-\begin{figure}[ht]
+\begin{figure}[tb]
 \centering
-\includegraphics[width=0.8\linewidth]{failure_mertens_rings.png}
-\caption{Mertens on the LED crop: whitening each frame's clips (left) draws rings; no whitening (centre) loses the white core; whitening only the merge's clipped sites (right, shipped).}
+\includegraphics[width=0.68\linewidth]{failure_mertens_rings.png}
+\caption{Mertens fusion of bracket~B (evaluation set) on the LED crop, with three ways of showing clipped sites in the rendered frames.}
 \label{fig:rings}
 \end{figure}
+
+\textbf{A light clipped in every frame has no measurement.} The bulb and the blue LED of the night set clip even at 1/64\,s. They are filled from the shortest frame, which gives only a lower bound on their radiance, and shown white.
 
 \section{What the pipeline can invent}
 \label{sec:invent}
 
-The merge can average moving objects into ghosts. Per-channel clipping invents colors that were never in the scene; joint clipping is the fix. Local tone mapping invents edge contrast and halos (none called artefacts on the ship crops). Demosaicing invents color at edges (Project~2): on \texttt{bracket\_02\_night} dark leaves against a wall about 100$\times$ brighter carry thin orange/blue outlines that are already in the linear radiance; Reinhard's near-white wall makes them vivid, Durand shows them faintly (Fig.~\ref{fig:fringe}). An apparent misregistration there was real and fixed, but was not their cause. Lens glare was not measured. Black-floor clipping makes the deepest shadows read brighter than they are (size from the model; M3's \texttt{lo} cut keeps such frames out). Smoothing $\tilde\Phi$ sets weights only. Exposure fusion depends on how clipped sites are shown (Step~16). Checks: reference comparison, full-resolution crops, unwarped noise-model check.
+Each stage can put something in the image that was not in the scene. The merge averages a moving object into a ghost; M3's cuts remove its false colour, not the ghost (Section~\ref{sec:joint}). Demosaicing invents colour at sharp edges: on the night set, dark leaves against a wall about 100 times brighter carry thin orange and blue outlines that are already in the linear radiance, so neither the merge nor the tone map made them (Fig.~\ref{fig:fringe}). Reinhard's near-white wall makes them vivid; Durand shows them faintly. A misregistration found at that edge was real and was fixed, but was not their cause. Clipping at the black level removes the negative half of the read noise, so the deepest shadows of a single frame read brighter than they are; M3's \texttt{lo} cut keeps such samples out of the merge. Local tone mapping can invent halos and edge contrast; none appeared on the crops checked at 100\,\%. Lens glare, which spreads light from the lamps into the shadows, was not measured. The checks against invention are the reference comparison (Section~\ref{sec:ablation}) and the crops at full resolution.
 
-\begin{figure}[ht]
+\begin{figure}[tb]
 \centering
-\includegraphics[width=0.8\linewidth]{failure_edge_fringe.png}
-\caption{\texttt{plant\_edge} on \texttt{bracket\_02\_night}: Reinhard, Durand, Mertens. Colour outlines at an extreme-contrast edge.}
+\includegraphics[width=0.68\linewidth]{failure_edge_fringe.png}
+\caption{Plant leaves against the lamp-lit wall on the night set: Reinhard, Durand, Mertens. The colour outlines at the edges come from demosaicing and are already in the radiance.}
 \label{fig:fringe}
 \end{figure}
-
-\section{What I learned}
-
-Estimated shutter times matter as much as the merge weights (M3e is 3\,\% error). A flat tuning surface still needs a frozen centre, not an edge. Ship the tone map on a set where $k<1$; the evaluation bracket alone was too narrow. Ambitions must leave room to drop an off-label capture.
 
 \end{document}
